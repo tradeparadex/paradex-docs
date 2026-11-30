@@ -29,8 +29,8 @@ SPCX options are priced off the **Paradex SPCX Spot Oracle Price**, the same ind
 |--------|-------------|:-----:|:------------:|
 | Pyth | [Pyth SPCX equity index](https://app.pyth.com/explore/Equity.US.SPCX%2FUSD) | 3 | Open hours |
 | Stork | [Stork SPCX oracle price](https://data.stork.network/assets/SPCXUSD) | 2 | Open hours |
-| Binance | [Binance SPCX index price](https://www.binance.com/en/futures/SPCXUSDT) | 1 | Open hours |
-| Bybit | [Bybit SPCX index price](https://www.bybit.com/en/trade/usdt/SPCXUSDT) | 1 | 24/7 |
+| Block Scholes | Block Scholes SPCX spot index | 1 | 24/7 |
+| Binance | [Binance SPCX index price](https://www.binance.com/en/futures/SPCXUSDT) | 1 | 24/7 |
 | Hyperliquid | [Hyperliquid SPCX index price](https://app.hyperliquid.xyz/trade/xyz:SPCX) | 1 | 24/7 |
 | OKX | [OKX SPCX index price](https://www.okx.com/trade-swap/spcx-usdt-swap) | 1 | 24/7 |
 | Lighter | [Lighter SPCX index price](https://app.lighter.xyz/trade/SPCX) | 0.7 | 24/7 |
@@ -43,8 +43,8 @@ SPCX options are priced off the **Paradex SPCX Spot Oracle Price**, the same ind
     |--------|:-----:|:------:|
     | Pyth | 3 | 30.93% |
     | Stork | 2 | 20.62% |
+    | Block Scholes | 1 | 10.31% |
     | Binance | 1 | 10.31% |
-    | Bybit | 1 | 10.31% |
     | Hyperliquid | 1 | 10.31% |
     | OKX | 1 | 10.31% |
     | Lighter | 0.7 | 7.22% |
@@ -53,13 +53,14 @@ SPCX options are priced off the **Paradex SPCX Spot Oracle Price**, the same ind
   <Tab title="Closing hours">
     | Source | Score | Weight |
     |--------|:-----:|:------:|
-    | Bybit | 1 | 21.28% |
-    | Hyperliquid | 1 | 21.28% |
-    | OKX | 1 | 21.28% |
-    | Lighter | 0.7 | 14.89% |
-    | Closing Price | 0.5 | 10.64% |
-    | Internal Price | 0.5 | 10.64% |
-    | **Total** | **4.7** | **100%** |
+    | Block Scholes | 1 | 17.54% |
+    | Binance | 1 | 17.54% |
+    | Hyperliquid | 1 | 17.54% |
+    | OKX | 1 | 17.54% |
+    | Lighter | 0.7 | 12.28% |
+    | Closing Price | 0.5 | 8.77% |
+    | Internal Price | 0.5 | 8.77% |
+    | **Total** | **5.7** | **100%** |
   </Tab>
 </Tabs>
 
@@ -79,29 +80,30 @@ The prices below are illustrative.
 
     | Source | Price | Score | Cumulative score |
     |--------|------:|:-----:|:----------------:|
-    | Lighter | 110.90 | 0.7 | 0.7 |
-    | Bybit | 111.30 | 1 | 1.7 |
-    | OKX | 111.50 | 1 | 2.7 |
-    | Hyperliquid | 111.70 | 1 | 3.7 |
-    | Binance | 111.90 | 1 | 4.7 |
-    | **Stork** | 112.10 | 2 | 6.7 ← first above half |
-    | Pyth | 112.50 | 3 | 9.7 |
+    | Lighter | 112.01 | 0.7 | 0.7 |
+    | OKX | 112.04 | 1 | 1.7 |
+    | Hyperliquid | 112.07 | 1 | 2.7 |
+    | Binance | 112.10 | 1 | 3.7 |
+    | Block Scholes | 112.13 | 1 | 4.7 |
+    | **Stork** | 112.16 | 2 | 6.7 ← first above half |
+    | Pyth | 112.19 | 3 | 9.7 |
 
-    The SPCX Spot Oracle Price is **112.10** (Stork).
+    The SPCX Spot Oracle Price is **112.16** (Stork).
   </Tab>
   <Tab title="Closing hours">
-    Total score is 4.7, so half is 2.35.
+    Total score is 5.7, so half is 2.85.
 
     | Source | Price | Score | Cumulative score |
     |--------|------:|:-----:|:----------------:|
-    | Closing Price | 109.50 | 0.5 | 0.5 |
-    | Internal Price | 110.00 | 0.5 | 1 |
-    | Lighter | 110.40 | 0.7 | 1.7 |
-    | **Bybit** | 110.70 | 1 | 2.7 ← first above half |
-    | Hyperliquid | 111.00 | 1 | 3.7 |
-    | OKX | 111.30 | 1 | 4.7 |
+    | Closing Price | 110.61 | 0.5 | 0.5 |
+    | Internal Price | 110.64 | 0.5 | 1 |
+    | Lighter | 110.67 | 0.7 | 1.7 |
+    | Binance | 110.70 | 1 | 2.7 |
+    | **Hyperliquid** | 110.73 | 1 | 3.7 ← first above half |
+    | Block Scholes | 110.76 | 1 | 4.7 |
+    | OKX | 110.79 | 1 | 5.7 |
 
-    The SPCX Spot Oracle Price is **110.70** (Bybit).
+    The SPCX Spot Oracle Price is **110.73** (Hyperliquid).
   </Tab>
 </Tabs>
 

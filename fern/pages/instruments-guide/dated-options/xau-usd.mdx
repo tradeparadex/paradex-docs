@@ -27,13 +27,12 @@ XAU options are priced off the **Paradex XAU Spot Oracle Price**, the same index
 
 | Source | Description | Score | Availability |
 |--------|-------------|:-----:|:------------:|
-| Pyth | [Pyth 24/7 GOLD index](https://app.pyth.com/explore/Metal.Index.GOLD%2FUSD) | 1 | 24/7 |
 | Stork | [Stork XAU oracle price](https://data.stork.network/assets/XAUUSD) | 2 | Open hours |
+| Block Scholes | Block Scholes XAU spot index | 1 | 24/7 |
+| Binance | [Binance XAU index price](https://www.binance.com/en/futures/XAUUSDT) | 1 | 24/7 |
 | Hyperliquid | [Hyperliquid GOLD index price](https://app.hyperliquid.xyz/trade/xyz:GOLD) | 1 | 24/7 |
-| Lighter | [Lighter XAU index price](https://app.lighter.xyz/trade/XAU) | 0.7 | 24/7 |
 | OKX | [OKX XAU index price](https://www.okx.com/trade-swap/xau-usdt-swap) | 1 | 24/7 |
-| Bybit | [Bybit XAU index price](https://www.bybit.com/en/trade/usdt/XAUUSDT) | 1 | 24/7 |
-| Binance | [Binance XAU index price](https://www.binance.com/en/futures/XAUUSDT) | 1 | Open hours |
+| Lighter | [Lighter XAU index price](https://app.lighter.xyz/trade/XAU) | 0.7 | 24/7 |
 | Closing Price | Paradex XAU spot price at the market closing timestamp | 0.5 | Closing hours |
 | Internal Price | EMA of the Paradex XAU-USD-PERP mark price with a 1-hour half-life, initialised at the Closing Price | 0.5 | Closing hours |
 
@@ -41,23 +40,22 @@ XAU options are priced off the **Paradex XAU Spot Oracle Price**, the same index
   <Tab title="Open hours">
     | Source | Score | Weight |
     |--------|:-----:|:------:|
-    | Pyth | 1 | 12.99% |
-    | Stork | 2 | 25.97% |
-    | Hyperliquid | 1 | 12.99% |
-    | Lighter | 0.7 | 9.09% |
-    | OKX | 1 | 12.99% |
-    | Bybit | 1 | 12.99% |
-    | Binance | 1 | 12.99% |
-    | **Total** | **7.7** | **100%** |
+    | Stork | 2 | 29.85% |
+    | Block Scholes | 1 | 14.93% |
+    | Binance | 1 | 14.93% |
+    | Hyperliquid | 1 | 14.93% |
+    | OKX | 1 | 14.93% |
+    | Lighter | 0.7 | 10.45% |
+    | **Total** | **6.7** | **100%** |
   </Tab>
   <Tab title="Closing hours">
     | Source | Score | Weight |
     |--------|:-----:|:------:|
-    | Pyth | 1 | 17.54% |
+    | Block Scholes | 1 | 17.54% |
+    | Binance | 1 | 17.54% |
     | Hyperliquid | 1 | 17.54% |
-    | Lighter | 0.7 | 12.28% |
     | OKX | 1 | 17.54% |
-    | Bybit | 1 | 17.54% |
+    | Lighter | 0.7 | 12.28% |
     | Closing Price | 0.5 | 8.77% |
     | Internal Price | 0.5 | 8.77% |
     | **Total** | **5.7** | **100%** |
@@ -76,34 +74,33 @@ The prices below are illustrative.
 
 <Tabs>
   <Tab title="Open hours">
-    Total score is 7.7, so half is 3.85.
+    Total score is 6.7, so half is 3.35.
 
     | Source | Price | Score | Cumulative score |
     |--------|------:|:-----:|:----------------:|
-    | Lighter | 3,651.80 | 0.7 | 0.7 |
-    | Stork | 3,652.00 | 2 | 2.7 |
-    | Bybit | 3,652.20 | 1 | 3.7 |
-    | **Pyth** | 3,652.40 | 1 | 4.7 ← first above half |
-    | OKX | 3,652.60 | 1 | 5.7 |
-    | Binance | 3,653.00 | 1 | 6.7 |
-    | Hyperliquid | 3,653.10 | 1 | 7.7 |
+    | Lighter | 3,649.10 | 0.7 | 0.7 |
+    | OKX | 3,650.20 | 1 | 1.7 |
+    | Hyperliquid | 3,651.30 | 1 | 2.7 |
+    | **Binance** | 3,652.40 | 1 | 3.7 ← first above half |
+    | Block Scholes | 3,653.50 | 1 | 4.7 |
+    | Stork | 3,654.60 | 2 | 6.7 |
 
-    The XAU Spot Oracle Price is **3,652.40** (Pyth).
+    The XAU Spot Oracle Price is **3,652.40** (Binance).
   </Tab>
   <Tab title="Closing hours">
     Total score is 5.7, so half is 2.85.
 
     | Source | Price | Score | Cumulative score |
     |--------|------:|:-----:|:----------------:|
-    | Closing Price | 3,648.00 | 0.5 | 0.5 |
-    | Internal Price | 3,649.50 | 0.5 | 1 |
-    | Lighter | 3,650.20 | 0.7 | 1.7 |
-    | Bybit | 3,650.60 | 1 | 2.7 |
-    | **Pyth** | 3,650.90 | 1 | 3.7 ← first above half |
-    | OKX | 3,651.00 | 1 | 4.7 |
-    | Hyperliquid | 3,651.30 | 1 | 5.7 |
+    | Closing Price | 3,647.60 | 0.5 | 0.5 |
+    | Internal Price | 3,648.70 | 0.5 | 1 |
+    | Lighter | 3,649.80 | 0.7 | 1.7 |
+    | Binance | 3,650.90 | 1 | 2.7 |
+    | **Hyperliquid** | 3,652.00 | 1 | 3.7 ← first above half |
+    | Block Scholes | 3,653.10 | 1 | 4.7 |
+    | OKX | 3,654.20 | 1 | 5.7 |
 
-    The XAU Spot Oracle Price is **3,650.90** (Pyth).
+    The XAU Spot Oracle Price is **3,652.00** (Hyperliquid).
   </Tab>
 </Tabs>
 

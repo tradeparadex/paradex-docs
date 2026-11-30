@@ -29,8 +29,8 @@ META options are priced off the **Paradex META Spot Oracle Price**, the same ind
 |--------|-------------|:-----:|:------------:|
 | Pyth | [Pyth META equity index](https://app.pyth.com/explore/Equity.US.META%2FUSD) | 3 | Open hours |
 | Stork | [Stork META oracle price](https://data.stork.network/assets/METAUSD) | 2 | Open hours |
-| Binance | [Binance META index price](https://www.binance.com/en/futures/METAUSDT) | 1 | Open hours |
-| Bybit | [Bybit META index price](https://www.bybit.com/en/trade/usdt/METAUSDT) | 1 | 24/7 |
+| Block Scholes | Block Scholes META spot index | 1 | 24/7 |
+| Binance | [Binance META index price](https://www.binance.com/en/futures/METAUSDT) | 1 | 24/7 |
 | Hyperliquid | [Hyperliquid META index price](https://app.hyperliquid.xyz/trade/xyz:META) | 1 | 24/7 |
 | OKX | [OKX META index price](https://www.okx.com/trade-swap/meta-usdt-swap) | 1 | 24/7 |
 | Lighter | [Lighter META index price](https://app.lighter.xyz/trade/META) | 0.7 | 24/7 |
@@ -43,8 +43,8 @@ META options are priced off the **Paradex META Spot Oracle Price**, the same ind
     |--------|:-----:|:------:|
     | Pyth | 3 | 30.93% |
     | Stork | 2 | 20.62% |
+    | Block Scholes | 1 | 10.31% |
     | Binance | 1 | 10.31% |
-    | Bybit | 1 | 10.31% |
     | Hyperliquid | 1 | 10.31% |
     | OKX | 1 | 10.31% |
     | Lighter | 0.7 | 7.22% |
@@ -53,13 +53,14 @@ META options are priced off the **Paradex META Spot Oracle Price**, the same ind
   <Tab title="Closing hours">
     | Source | Score | Weight |
     |--------|:-----:|:------:|
-    | Bybit | 1 | 21.28% |
-    | Hyperliquid | 1 | 21.28% |
-    | OKX | 1 | 21.28% |
-    | Lighter | 0.7 | 14.89% |
-    | Closing Price | 0.5 | 10.64% |
-    | Internal Price | 0.5 | 10.64% |
-    | **Total** | **4.7** | **100%** |
+    | Block Scholes | 1 | 17.54% |
+    | Binance | 1 | 17.54% |
+    | Hyperliquid | 1 | 17.54% |
+    | OKX | 1 | 17.54% |
+    | Lighter | 0.7 | 12.28% |
+    | Closing Price | 0.5 | 8.77% |
+    | Internal Price | 0.5 | 8.77% |
+    | **Total** | **5.7** | **100%** |
   </Tab>
 </Tabs>
 
@@ -79,29 +80,30 @@ The prices below are illustrative.
 
     | Source | Price | Score | Cumulative score |
     |--------|------:|:-----:|:----------------:|
-    | Lighter | 612.40 | 0.7 | 0.7 |
-    | Bybit | 612.80 | 1 | 1.7 |
-    | OKX | 613.00 | 1 | 2.7 |
-    | Hyperliquid | 613.20 | 1 | 3.7 |
-    | Binance | 613.40 | 1 | 4.7 |
-    | **Stork** | 613.60 | 2 | 6.7 ← first above half |
-    | Pyth | 614.00 | 3 | 9.7 |
+    | Lighter | 613.06 | 0.7 | 0.7 |
+    | OKX | 613.24 | 1 | 1.7 |
+    | Hyperliquid | 613.42 | 1 | 2.7 |
+    | Binance | 613.60 | 1 | 3.7 |
+    | Block Scholes | 613.78 | 1 | 4.7 |
+    | **Stork** | 613.96 | 2 | 6.7 ← first above half |
+    | Pyth | 614.14 | 3 | 9.7 |
 
-    The META Spot Oracle Price is **613.60** (Stork).
+    The META Spot Oracle Price is **613.96** (Stork).
   </Tab>
   <Tab title="Closing hours">
-    Total score is 4.7, so half is 2.35.
+    Total score is 5.7, so half is 2.85.
 
     | Source | Price | Score | Cumulative score |
     |--------|------:|:-----:|:----------------:|
-    | Closing Price | 611.00 | 0.5 | 0.5 |
-    | Internal Price | 611.50 | 0.5 | 1 |
-    | Lighter | 611.90 | 0.7 | 1.7 |
-    | **Bybit** | 612.20 | 1 | 2.7 ← first above half |
-    | Hyperliquid | 612.50 | 1 | 3.7 |
-    | OKX | 612.80 | 1 | 4.7 |
+    | Closing Price | 611.66 | 0.5 | 0.5 |
+    | Internal Price | 611.84 | 0.5 | 1 |
+    | Lighter | 612.02 | 0.7 | 1.7 |
+    | Binance | 612.20 | 1 | 2.7 |
+    | **Hyperliquid** | 612.38 | 1 | 3.7 ← first above half |
+    | Block Scholes | 612.56 | 1 | 4.7 |
+    | OKX | 612.74 | 1 | 5.7 |
 
-    The META Spot Oracle Price is **612.20** (Bybit).
+    The META Spot Oracle Price is **612.38** (Hyperliquid).
   </Tab>
 </Tabs>
 

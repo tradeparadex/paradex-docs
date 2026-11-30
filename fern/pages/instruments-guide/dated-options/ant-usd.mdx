@@ -27,11 +27,11 @@ ANT options are priced off the **Paradex ANT Spot Oracle Price**, the same index
 
 | Source | Description | Score | Availability |
 |--------|-------------|:-----:|:------------:|
-| Pyth | [Pyth ANT equity index](https://app.pyth.com/explore/Equity.US.ANT%2FUSD) | 3 | Open hours |
 | Stork | [Stork ANT oracle price](https://data.stork.network/assets/ANTUSD) | 2 | Open hours |
-| Binance | [Binance ANT index price](https://www.binance.com/en/futures/ANTUSDT) | 1 | Open hours |
-| Bybit | [Bybit ANT index price](https://www.bybit.com/en/trade/usdt/ANTUSDT) | 1 | 24/7 |
+| Block Scholes | Block Scholes ANT spot index | 1 | 24/7 |
+| Binance | [Binance ANT index price](https://www.binance.com/en/futures/ANTUSDT) | 1 | 24/7 |
 | Hyperliquid | [Hyperliquid ANT index price](https://app.hyperliquid.xyz/trade/xyz:ANT) | 1 | 24/7 |
+| OKX | [OKX ANT index price](https://www.okx.com/trade-swap/ant-usdt-swap) | 1 | 24/7 |
 | Lighter | [Lighter ANT index price](https://app.lighter.xyz/trade/ANT) | 0.7 | 24/7 |
 | Closing Price | Paradex ANT spot price at the market closing timestamp | 0.5 | Closing hours |
 | Internal Price | EMA of the Paradex ANT-USD-PERP mark price with a 1-hour half-life, initialised at the Closing Price | 0.5 | Closing hours |
@@ -40,23 +40,25 @@ ANT options are priced off the **Paradex ANT Spot Oracle Price**, the same index
   <Tab title="Open hours">
     | Source | Score | Weight |
     |--------|:-----:|:------:|
-    | Pyth | 3 | 34.48% |
-    | Stork | 2 | 22.99% |
-    | Binance | 1 | 11.49% |
-    | Bybit | 1 | 11.49% |
-    | Hyperliquid | 1 | 11.49% |
-    | Lighter | 0.7 | 8.05% |
-    | **Total** | **8.7** | **100%** |
+    | Stork | 2 | 29.85% |
+    | Block Scholes | 1 | 14.93% |
+    | Binance | 1 | 14.93% |
+    | Hyperliquid | 1 | 14.93% |
+    | OKX | 1 | 14.93% |
+    | Lighter | 0.7 | 10.45% |
+    | **Total** | **6.7** | **100%** |
   </Tab>
   <Tab title="Closing hours">
     | Source | Score | Weight |
     |--------|:-----:|:------:|
-    | Bybit | 1 | 27.03% |
-    | Hyperliquid | 1 | 27.03% |
-    | Lighter | 0.7 | 18.92% |
-    | Closing Price | 0.5 | 13.51% |
-    | Internal Price | 0.5 | 13.51% |
-    | **Total** | **3.7** | **100%** |
+    | Block Scholes | 1 | 17.54% |
+    | Binance | 1 | 17.54% |
+    | Hyperliquid | 1 | 17.54% |
+    | OKX | 1 | 17.54% |
+    | Lighter | 0.7 | 12.28% |
+    | Closing Price | 0.5 | 8.77% |
+    | Internal Price | 0.5 | 8.77% |
+    | **Total** | **5.7** | **100%** |
   </Tab>
 </Tabs>
 
@@ -72,31 +74,33 @@ The prices below are illustrative.
 
 <Tabs>
   <Tab title="Open hours">
-    Total score is 8.7, so half is 4.35.
+    Total score is 6.7, so half is 3.35.
 
     | Source | Price | Score | Cumulative score |
     |--------|------:|:-----:|:----------------:|
-    | Lighter | 85.30 | 0.7 | 0.7 |
-    | Bybit | 85.45 | 1 | 1.7 |
-    | Hyperliquid | 85.55 | 1 | 2.7 |
-    | Binance | 85.65 | 1 | 3.7 |
-    | **Stork** | 85.75 | 2 | 5.7 ← first above half |
-    | Pyth | 85.90 | 3 | 8.7 |
+    | Lighter | 85.66 | 0.7 | 0.7 |
+    | OKX | 85.69 | 1 | 1.7 |
+    | Hyperliquid | 85.72 | 1 | 2.7 |
+    | **Binance** | 85.75 | 1 | 3.7 ← first above half |
+    | Block Scholes | 85.78 | 1 | 4.7 |
+    | Stork | 85.81 | 2 | 6.7 |
 
-    The ANT Spot Oracle Price is **85.75** (Stork).
+    The ANT Spot Oracle Price is **85.75** (Binance).
   </Tab>
   <Tab title="Closing hours">
-    Total score is 3.7, so half is 1.85.
+    Total score is 5.7, so half is 2.85.
 
     | Source | Price | Score | Cumulative score |
     |--------|------:|:-----:|:----------------:|
-    | Closing Price | 84.80 | 0.5 | 0.5 |
-    | Internal Price | 85.10 | 0.5 | 1 |
-    | Lighter | 85.40 | 0.7 | 1.7 |
-    | **Bybit** | 85.60 | 1 | 2.7 ← first above half |
-    | Hyperliquid | 85.80 | 1 | 3.7 |
+    | Closing Price | 85.51 | 0.5 | 0.5 |
+    | Internal Price | 85.54 | 0.5 | 1 |
+    | Lighter | 85.57 | 0.7 | 1.7 |
+    | Binance | 85.60 | 1 | 2.7 |
+    | **Hyperliquid** | 85.63 | 1 | 3.7 ← first above half |
+    | Block Scholes | 85.66 | 1 | 4.7 |
+    | OKX | 85.69 | 1 | 5.7 |
 
-    The ANT Spot Oracle Price is **85.60** (Bybit).
+    The ANT Spot Oracle Price is **85.63** (Hyperliquid).
   </Tab>
 </Tabs>
 

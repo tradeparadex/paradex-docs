@@ -222,6 +222,12 @@ A revoke takes effect for new orders within a few seconds. Orders that name the 
 
 Revoking a session does not revoke the builder approval its grant carried, and revoking the approval does not end the session. An approval signed with `expiresAt` `0` still ends at the session's original expiry.
 
+### Listing and revoking from a builder's app
+
+Listing and revoking need the owner's main key JWT, which comes from `POST /v2/auth`, a Sign-In with Ethereum message. Paradex accepts only its own domain in that message: `app.paradex.trade` on prod and `app.testnet.paradex.trade` on testnet. When a builder's app on its own origin asks the owner to sign it, a Privy embedded wallet signs without a prompt, but MetaMask and other browser wallets warn that the domain does not match the site (a "deceptive request" warning).
+
+No other part of the builder flow needs this sign-in: sessions, onboarding through a grant, approvals inside a grant, orders, fills, withdrawals and stats do not. Send users to **Settings › Sessions › Builder approvals** in the Paradex app to list and revoke their approvals without the warning. A later server change will let a builder's session list and revoke its own approval without this sign-in.
+
 ## What cancels resting orders
 
 When an approval ends or its ceiling is lowered, Paradex cancels the resting orders it no longer covers, including stop orders that have not triggered yet. Cancellation is automatic and happens shortly after the change, usually within a minute. A resting order that fills before it is canceled still pays the builder fee at the rate it was placed with.

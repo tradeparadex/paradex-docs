@@ -77,7 +77,7 @@ When adding a new options underlying, update all four locations: instrument conf
 
 ## Price tick sizes
 
-- Option tick sizes were raised in December 2026 (10x for most underlyings, 100x for BTC, ZEC, US500 and US100). Every option tick is a power of ten: BTC 1, ETH/ZEC/XAU/US500/US100/META/MU 0.1, SOL/HYPE/NVDA/ANT/CL/MSTR/SPCX 0.01, NEAR 0.001 (USD).
+- Option tick sizes were raised 10x for most underlyings and 100x for BTC, ZEC, US500 and US100. Every option tick is a power of ten: BTC 1, ETH/ZEC/XAU/US500/US100/META/MU 0.1, SOL/HYPE/NVDA/ANT/CL/MSTR/SPCX 0.01, NEAR 0.001 (USD).
 - The value lives in the `Price tick size` row of each page in `fern/pages/instruments-guide/dated-options/`. The live source of truth is `price_tick_size` on `https://api.prod.paradex.trade/v1/markets`; check it there rather than copying from an older page or from the listing SQL.
 
 ## Gotchas

@@ -41,7 +41,7 @@ When adding a new options underlying, update all four locations: instrument conf
 ## SPCX specifics (SpaceX, second single-stock dated option)
 
 - SPCX (`spcx-usd.mdx`, added 2026-10-01) follows the META page exactly: generic single-stock source table (9.7 open / 4.7 closing), equities 24/5 session, same cross-margin fractions (50/35/25% IMR), min-delta 0.3%/0.15%, `MIN_VOL_SHOCK_UP` 60%. Fastest path for the next single stock is to copy `meta-usd.mdx`, swap the symbol, and change only the contract table, example prices and venue links.
-- SPCX's own values: 0.001 USD tick, 1 SPCX size increment, 2,500 max order, 25,000 position limit, strike steps $0.5/$0.5/$1 → $2/$5/$10, SCAN spot shocks ±35/26.25/17.5/8.75%.
+- SPCX's own values: 0.01 USD tick, 1 SPCX size increment, 2,500 max order, 25,000 position limit, strike steps $0.5/$0.5/$1 → $2/$5/$10, SCAN spot shocks ±35/26.25/17.5/8.75%.
 - Source coverage verified on 2026-10-01: Pyth (`hermes.pyth.network/v2/price_feeds?query=SPCX&asset_type=equity` returns `Equity.US.SPCX/USD`), Stork (`data.stork.network/assets/SPCXUSD` returns 200), plus Binance/Bybit SPCXUSDT, OKX SPCX-USDT-SWAP, Hyperliquid `xyz:SPCX` and Lighter. The Hermes query is a quick way to check Pyth coverage for a stock.
 - The live `portfolio-margin-config` endpoint is the source of truth for Scenario tabs and min-delta rows. On 2026-10-02 the META, US100 and XAU tabs had drifted from it and were regenerated from the endpoint. META now uses the HYPE ladder (±28/21/14/7%, tails 21.21/42.42/28/14/3.5/1.56/0.88/0.56%). US100 and XAU are asymmetric: +14/+10.5/+8/+4% up, −4/−8/−12/−16% down, with tails 18/36/24/12/6/4/3/2.4%. SPCX isn't on the endpoint yet, so its tab comes from the SQL; re-check it after launch.
 
@@ -49,14 +49,14 @@ When adding a new options underlying, update all four locations: instrument conf
 
 - MU (`mu-usd.mdx`) and MSTR (`mstr-usd.mdx`), added 2026-10-06, copy `spcx-usd.mdx`: generic single-stock source table (9.7 open / 4.7 closing), equities 24/5 session. Source coverage verified on 2026-10-06 through the Pyth Hermes query, Stork `/assets/{MU,MSTR}USD` (200), the Binance/Bybit `*USDT` tickers, OKX `*-USDT-SWAP`, Hyperliquid `xyz:` meta and the Lighter `orderBooks` API.
 - Both are in the **90%** `MIN_VOL_SHOCK_UP` bucket (with ZEC/CL), and their SCAN vol shocks are +96% / -52.8%, not the +64% / -35.2% used by META/SPCX.
-- MU: 0.01 USD tick, 0.1 MU size increment, 250 max order, 2,500 position limit. Cross margin IMR Long ITM/Short ITM/Short OTM 80/60/40%. Min-delta 5% / 2.5%, ten times higher than any other asset. The value looks like a typo, but the live endpoint (`0.05` / `0.025`) confirms it. Strike steps $5/$5/$10 → $20/$50/$100. Spot shocks ±59/44.25/29.5/14.75%.
-- MSTR: 0.001 USD tick, 1 MSTR size increment, 2,500 max order, 25,000 position limit. Cross margin 55/40/27.5%. Min-delta 0.5% / 0.25% (same as ZEC/CL). Strike steps $2.5/$2.5/$5, $2.5/$2.5/$5, $5/$5/$10, $10/$10/$20. Spot shocks ±38/28.5/19/9.5%.
+- MU: 0.1 USD tick, 0.1 MU size increment, 250 max order, 2,500 position limit. Cross margin IMR Long ITM/Short ITM/Short OTM 80/60/40%. Min-delta 5% / 2.5%, ten times higher than any other asset. The value looks like a typo, but the live endpoint (`0.05` / `0.025`) confirms it. Strike steps $5/$5/$10 → $20/$50/$100. Spot shocks ±59/44.25/29.5/14.75%.
+- MSTR: 0.01 USD tick, 1 MSTR size increment, 2,500 max order, 25,000 position limit. Cross margin 55/40/27.5%. Min-delta 0.5% / 0.25% (same as ZEC/CL). Strike steps $2.5/$2.5/$5, $2.5/$2.5/$5, $5/$5/$10, $10/$10/$20. Spot shocks ±38/28.5/19/9.5%.
 - On 2026-10-06 the US100 and XAU Scenario tabs had drifted again and were regenerated from the endpoint. Both now use the symmetric BTC/US500 ladder (±14/10.5/7/3.5%) with tails 10.61/21.21/14/7/1.75/0.78/0.44/0.28%. The asymmetric ladder recorded under SPCX on 2026-10-02 is out of date.
 
 ## NVDA specifics (fifth single-stock dated option)
 
 - NVDA (`nvda-usd.mdx`, added 2026-11-13) copies `meta-usd.mdx`: generic single-stock source table (9.7 open / 4.7 closing), equities 24/5 session, 16:00 UTC settlement. All seven external sources verified for NVDA on 2026-11-13 (Pyth Hermes, Stork, Binance/Bybit `NVDAUSDT`, OKX `NVDA-USDT-SWAP`, Hyperliquid `xyz:NVDA`, Lighter). NVDA trades around $167.
-- NVDA values: 0.001 USD tick, 1 NVDA size increment, 20 USD min order, 2,000 max order, 20,000 position limit, 150 open orders, 50% spot/IV bands. Cross margin 50/35/25% (same as META/SPCX). Min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%. SCAN spot shocks ±33/24.75/16.5/8.25% (a 1.1x scale of the HYPE/META ladder), vol +64%/-35.2%, tails 25/50/33/16.5/4.13/1.83/1.03/0.66%.
+- NVDA values: 0.01 USD tick, 1 NVDA size increment, 20 USD min order, 2,000 max order, 20,000 position limit, 150 open orders, 50% spot/IV bands. Cross margin 50/35/25% (same as META/SPCX). Min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%. SCAN spot shocks ±33/24.75/16.5/8.25% (a 1.1x scale of the HYPE/META ladder), vol +64%/-35.2%, tails 25/50/33/16.5/4.13/1.83/1.03/0.66%.
 - The listing SQL had `strike_steps = '{}'` (the market uses `delta_strikes` and an eSSVI publisher with autolist), so NVDA has **no strike step tab** in `expiries-and-listing.mdx` yet. Add it once the team confirms the values.
 - NVDA wasn't on the live `portfolio-margin-config` endpoint at writing, so its SCAN tab comes from the SQL; re-check after launch.
 - The `.claude/skills/add-dated-option` skill captures this workflow.
@@ -64,16 +64,21 @@ When adding a new options underlying, update all four locations: instrument conf
 ## ANT specifics (sixth single-stock dated option)
 
 - ANT (Anthropic, `ant-usd.mdx`, added 2026-11-24) copies `nvda-usd.mdx` with **OKX dropped**: OKX has no `ANT-USDT-SWAP`. Pyth (`Equity.US.ANT/USD`), Stork, Binance/Bybit `ANTUSDT`, Hyperliquid `xyz:ANT` and Lighter all list it. Totals are therefore **8.7 open / 3.7 closing**, not the generic 9.7 / 4.7. ANT trades around $85.6. The ANT perp page already existed.
-- Values: 0.001 USD tick, 1 ANT increment, 20 USD min order, 5,000 max order, 50,000 position limit, 150 open orders, 50% bands. Cross margin 50/35/25% (IMR), min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%. SCAN uses the NEAR ladder (±32/24/16/8%, tails 24.24/48.48/32/16/4/1.78/1/0.64%); ANT was already on the live endpoint and matched the SQL.
+- Values: 0.01 USD tick, 1 ANT increment, 20 USD min order, 5,000 max order, 50,000 position limit, 150 open orders, 50% bands. Cross margin 50/35/25% (IMR), min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%. SCAN uses the NEAR ladder (±32/24/16/8%, tails 24.24/48.48/32/16/4/1.78/1/0.64%); ANT was already on the live endpoint and matched the SQL.
 - The SQL had `strike_steps = '{}'` and the user said to skip strikes, so ANT has no strike step tab in `expiries-and-listing.mdx`.
 
 ## NEAR specifics (crypto dated option)
 
 - NEAR (`near-usd.mdx`, added 2026-10-07) copies the short crypto template (`sol-usd.mdx`/`hype-usd.mdx`/`zec-usd.mdx`): contract table plus margin links, no "Index and settlement price" section. NEAR sits alphabetically among the crypto tabs (after HYPE, before SOL) on every per-asset page and in `fern/docs.yml`.
-- NEAR values: 0.0001 USD tick, 10 NEAR size increment, 50,000 max order, 500,000 position limit, 50% spot and IV band factors. Cross margin IMR Long ITM/Short ITM/Short OTM 50/35/25% (same as META/SPCX). Min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60% (HYPE/SOL bucket). Strike steps $0.1/$0.1/$0.2, $0.2/$0.2/$0.4, $0.2/$0.4/$1, $0.4/$1/$2. SCAN spot shocks ±32/24/16/8%, vol +64%/-35.2%, tails 24.24/48.48/32/16/4/1.78/1/0.64%.
+- NEAR values: 0.001 USD tick, 10 NEAR size increment, 50,000 max order, 500,000 position limit, 50% spot and IV band factors. Cross margin IMR Long ITM/Short ITM/Short OTM 50/35/25% (same as META/SPCX). Min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60% (HYPE/SOL bucket). Strike steps $0.1/$0.1/$0.2, $0.2/$0.2/$0.4, $0.2/$0.4/$1, $0.4/$1/$2. SCAN spot shocks ±32/24/16/8%, vol +64%/-35.2%, tails 24.24/48.48/32/16/4/1.78/1/0.64%.
 - NEAR was already on the live `portfolio-margin-config` endpoint when the docs were written, and it matched the SQL. On 2026-10-07 every existing Scenario tab and min-delta row matched the endpoint, with no drift.
 
 - The strike step tabs on `expiries-and-listing.mdx` were missing XAU until 2026-10-19 (it was the only live underlying without one). Source is the `strike_steps` JSON from `dated_option_market`: keys `1day`/`1week`/`1month`/`3month` map to the table rows 8h–7d / 7d–1m / 1m–3m / > 3 months. XAU: $10/$10/$20, $20/$20/$50, $20/$50/$100, $50/$100/$200 (ATM/Outer/Wings). When adding an underlying, check this page has its tab.
+
+## Price tick sizes
+
+- Option tick sizes were raised in December 2026 (10x for most underlyings, 100x for BTC, ZEC, US500 and US100). Every option tick is a power of ten: BTC 1, ETH/ZEC/XAU/US500/US100/META/MU 0.1, SOL/HYPE/NVDA/ANT/CL/MSTR/SPCX 0.01, NEAR 0.001 (USD).
+- The value lives in the `Price tick size` row of each page in `fern/pages/instruments-guide/dated-options/`. The live source of truth is `price_tick_size` on `https://api.prod.paradex.trade/v1/markets`; check it there rather than copying from an older page or from the listing SQL.
 
 ## Gotchas
 
@@ -86,4 +91,4 @@ When adding a new options underlying, update all four locations: instrument conf
 
 ## Last updated
 
-2026-11-24
+2026-12-01

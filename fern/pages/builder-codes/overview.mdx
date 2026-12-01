@@ -1,0 +1,104 @@
+---
+title: Builder Codes
+subtitle: Earn a fee in USDC on every fill your users make through your app
+---
+
+## Overview
+
+Builder Codes let an app, wallet, bot or other front end that sends orders to Paradex (a **builder**) add its own fee to its users' orders. The fee is charged on every fill and paid to the builder in USDC as part of the same settlement. There is nothing to invoice and nothing to claim: the fee lands in the builder's Paradex account balance.
+
+A builder is an ordinary Paradex account that has completed onboarding. Its account address is its builder code.
+
+Builder Codes work in three steps:
+
+1. **The user approves the builder.** The account owner signs an approval that names the builder, the highest fee rate it may charge (the **ceiling**) and an expiry. See [Builder approvals](/api/builder-codes/approvals).
+2. **The builder attaches itself to the user's orders.** Each order names the `builder` and a `builder_fee_rate` at or below the ceiling, and is signed with the builder fields included. See [Attaching a builder to orders](/api/builder-codes/orders).
+3. **Every fill pays the builder.** When an order fills, the builder fee is debited from the user and credited to the builder in USDC, in the same settlement as the trade.
+
+Builders can follow their earnings with the public [stats and leaderboard](/api/builder-codes/stats-and-leaderboard) endpoints.
+
+## How a builder gets paid
+
+| Rule | Behavior |
+| --- | --- |
+| **Currency** | Always USDC, whatever the market or the fee currency of the order. Builder fees are never paid in \$DIME and are not affected by \$DIME fee discounts. |
+| **When** | On every fill of an order that names a builder, in the same settlement as the trade. Partial fills each pay their share. |
+| **Who pays** | The account that placed the order. Maker and taker each pay the builder named on their own order, so the two sides of a fill can pay different builders, or one side can pay a builder while the other pays none. |
+| **Where it goes** | Credited to the builder account's USDC balance. |
+| **On top of trading fees** | The builder fee is separate from, and in addition to, the [Paradex trading fees](/trading/trading-fees). |
+| **Margin** | The builder fee counts toward the margin a resting order reserves, along with the order itself. |
+| **Rounding** | Computed per fill and per side, in 8 decimal fixed point, rounding down. A fee that rounds down to zero is not charged. |
+
+## Fee rates and caps
+
+`builder_fee_rate` is a decimal fraction of the fill's notional: `"0.0005"` is 5 bps (0.05%). It must be above zero and have at most 8 decimal places.
+
+{/* TODO: Confirm the caps below are set on chain in every environment these pages are published for. */}
+
+Fees are also capped per market kind (perpetuals and futures, options, and spot), at a level Paradex sets on chain and can change. The cap is 25 bps (`0.0025`) for every kind, and option fees are also capped at 12.5% of the premium. An order whose `builder_fee_rate` is above its market's cap is rejected, never reduced to the cap, and a market kind whose cap is `0` accepts no builder orders.
+
+The rate on an order must also be at or below the ceiling the user approved for that builder. A ceiling can be at most the approval maximum Paradex sets, currently `0.0025` (25 bps), so a ceiling can sit above an effective cap, such as an option's premium cap or a lowered cap, but no order can use more than the cap.
+
+### How the fee is calculated
+
+For perpetuals, futures and spot:
+
+```text
+builder_fee = size × price × builder_fee_rate
+```
+
+For options, the fee base is the spot price of the underlying asset, as with option trading fees, and the result is also capped at a share of the option's premium that Paradex sets on chain:
+
+```text
+builder_fee = size × min(spot_price × builder_fee_rate, price × premium_cap)
+```
+
+`size` and `price` are the fill's size and price, and `premium_cap` is that share of the premium. Amounts quoted in USD are converted to USDC at the USDC oracle price.
+
+If Paradex lowers a market kind's cap below the rate of an order that is already resting, that order's fills are charged at the new cap, never at more.
+
+**Example.** A user buys 0.5 BTC-USD-PERP at 100,000 USD through a builder at `"0.0005"` (5 bps). The fill notional is 50,000 USD, so the fee is 25 USD: 25 USDC at a USDC price of 1 USD, debited from the user and credited to the builder in the same settlement.
+
+## Where builder fees appear
+
+| Surface | Fields |
+| --- | --- |
+| Orders (REST and the `orders` WebSocket channel) | `builder`, `builder_fee_rate` |
+| Fills (REST and the `fills` WebSocket channel) | `builder`, `builder_fee_rate`, `builder_fee` (USDC) |
+| Public trades | None. Builder fields are visible only to the account that placed the order. |
+
+All three fields are omitted when the order names no builder, and `builder_fee` is also omitted when the fee rounds to zero. See [Order and fill responses](/api/builder-codes/orders#order-and-fill-responses).
+
+## Deposits
+
+To fund an account from your app, use the deposit address API, not the Layerswap swap routes the Paradex web app uses:
+
+- `GET /v1/deposit-addresses/networks` lists the source networks, the token each accepts (USDC) and the smallest and largest amount to send. It needs no JWT.
+- `POST /v1/deposit-addresses` with `{"network": "base"}` returns a one-time `address` on that network, with `min_amount` and `expires_at`. The deposit is credited to the authenticated account, including an account that has not been funded or deployed yet. Request a new address for each deposit.
+- `GET /v1/deposit-addresses/{id}` returns the deposit's `status`.
+
+The two private routes accept a session token, so a session can pay into its own account. Creating addresses is limited to 30 an hour and 100 a day per account or session, and 300 an hour per IP. Prod offers Arbitrum, Base and Ethereum. Testnet support is coming: until its networks are configured, the networks list is empty.
+
+{/* TODO: Remove the testnet sentence once testnet deposit networks are configured. */}
+
+## Withdrawing builder fees
+
+Builder fees are part of the builder account's USDC balance, so they are withdrawn like any other funds: with an on-chain Paraclear withdraw. There is no REST endpoint for withdrawals.
+
+- **The EVM owner signs.** A builder account opened with `POST /v2/onboarding` or a session grant is EVM-owned, and its withdraw transaction must be signed by that wallet with EIP-191 (`personal_sign`). The Paradex app does this today: connect the owner wallet and withdraw.
+- **Other keys cannot withdraw.** Subkeys and session keys cannot sign a withdraw, and a Stark key derived from the owner wallet controls a different account.
+- **SDKs.** `@paradex/sdk` does not yet support withdrawals from EVM-owned accounts. Its `client.withdraw(token, amount, bridgeCall)` works only for accounts controlled by a Stark key, such as one opened with `Client.fromEthSigner`.
+
+{/* TODO: When @paradex/sdk supports EIP-191 signing for EVM-owned accounts, document the SDK withdraw for builders here (function, parameters and an example). */}
+
+## Lifecycle at a glance
+
+| Event | Effect |
+| --- | --- |
+| User approves a builder | Orders may name the builder at rates up to the ceiling, until the approval expires or is revoked. |
+| User approves again with a lower ceiling | Resting orders above the new ceiling are canceled. |
+| User revokes the approval | New orders naming the builder are refused within seconds. Resting orders naming the builder are canceled. |
+| Approval expires | New orders naming the builder are refused. Resting orders naming the builder are canceled shortly after. |
+| Builder fees are switched off on Paradex | New orders naming a builder are accepted, then canceled with `BUILDER_FEES_DISABLED`. Resting orders stay and fill without a builder fee. |
+
+See [What cancels resting orders](/api/builder-codes/approvals#what-cancels-resting-orders).

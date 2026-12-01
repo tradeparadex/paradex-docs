@@ -29,8 +29,8 @@ MU options are priced off the **Paradex MU Spot Oracle Price**, the same index u
 |--------|-------------|:-----:|:------------:|
 | Pyth | [Pyth MU equity index](https://app.pyth.com/explore/Equity.US.MU%2FUSD) | 3 | Open hours |
 | Stork | [Stork MU oracle price](https://data.stork.network/assets/MUUSD) | 2 | Open hours |
-| Binance | [Binance MU index price](https://www.binance.com/en/futures/MUUSDT) | 1 | Open hours |
-| Bybit | [Bybit MU index price](https://www.bybit.com/en/trade/usdt/MUUSDT) | 1 | 24/7 |
+| Block Scholes | Block Scholes MU spot index | 1 | 24/7 |
+| Binance | [Binance MU index price](https://www.binance.com/en/futures/MUUSDT) | 1 | 24/7 |
 | Hyperliquid | [Hyperliquid MU index price](https://app.hyperliquid.xyz/trade/xyz:MU) | 1 | 24/7 |
 | OKX | [OKX MU index price](https://www.okx.com/trade-swap/mu-usdt-swap) | 1 | 24/7 |
 | Lighter | [Lighter MU index price](https://app.lighter.xyz/trade/MU) | 0.7 | 24/7 |
@@ -43,8 +43,8 @@ MU options are priced off the **Paradex MU Spot Oracle Price**, the same index u
     |--------|:-----:|:------:|
     | Pyth | 3 | 30.93% |
     | Stork | 2 | 20.62% |
+    | Block Scholes | 1 | 10.31% |
     | Binance | 1 | 10.31% |
-    | Bybit | 1 | 10.31% |
     | Hyperliquid | 1 | 10.31% |
     | OKX | 1 | 10.31% |
     | Lighter | 0.7 | 7.22% |
@@ -53,13 +53,14 @@ MU options are priced off the **Paradex MU Spot Oracle Price**, the same index u
   <Tab title="Closing hours">
     | Source | Score | Weight |
     |--------|:-----:|:------:|
-    | Bybit | 1 | 21.28% |
-    | Hyperliquid | 1 | 21.28% |
-    | OKX | 1 | 21.28% |
-    | Lighter | 0.7 | 14.89% |
-    | Closing Price | 0.5 | 10.64% |
-    | Internal Price | 0.5 | 10.64% |
-    | **Total** | **4.7** | **100%** |
+    | Block Scholes | 1 | 17.54% |
+    | Binance | 1 | 17.54% |
+    | Hyperliquid | 1 | 17.54% |
+    | OKX | 1 | 17.54% |
+    | Lighter | 0.7 | 12.28% |
+    | Closing Price | 0.5 | 8.77% |
+    | Internal Price | 0.5 | 8.77% |
+    | **Total** | **5.7** | **100%** |
   </Tab>
 </Tabs>
 
@@ -79,29 +80,30 @@ The prices below are illustrative.
 
     | Source | Price | Score | Cumulative score |
     |--------|------:|:-----:|:----------------:|
-    | Lighter | 1056.50 | 0.7 | 0.7 |
-    | Bybit | 1057.00 | 1 | 1.7 |
-    | OKX | 1057.30 | 1 | 2.7 |
-    | Hyperliquid | 1057.60 | 1 | 3.7 |
-    | Binance | 1057.90 | 1 | 4.7 |
-    | **Stork** | 1058.20 | 2 | 6.7 ← first above half |
-    | Pyth | 1058.80 | 3 | 9.7 |
+    | Lighter | 1,057.24 | 0.7 | 0.7 |
+    | OKX | 1,057.56 | 1 | 1.7 |
+    | Hyperliquid | 1,057.88 | 1 | 2.7 |
+    | Binance | 1,058.20 | 1 | 3.7 |
+    | Block Scholes | 1,058.52 | 1 | 4.7 |
+    | **Stork** | 1,058.84 | 2 | 6.7 ← first above half |
+    | Pyth | 1,059.16 | 3 | 9.7 |
 
-    The MU Spot Oracle Price is **1058.20** (Stork).
+    The MU Spot Oracle Price is **1,058.84** (Stork).
   </Tab>
   <Tab title="Closing hours">
-    Total score is 4.7, so half is 2.35.
+    Total score is 5.7, so half is 2.85.
 
     | Source | Price | Score | Cumulative score |
     |--------|------:|:-----:|:----------------:|
-    | Closing Price | 1052.00 | 0.5 | 0.5 |
-    | Internal Price | 1053.00 | 0.5 | 1 |
-    | Lighter | 1053.80 | 0.7 | 1.7 |
-    | **Bybit** | 1054.40 | 1 | 2.7 ← first above half |
-    | Hyperliquid | 1055.00 | 1 | 3.7 |
-    | OKX | 1055.60 | 1 | 4.7 |
+    | Closing Price | 1,053.44 | 0.5 | 0.5 |
+    | Internal Price | 1,053.76 | 0.5 | 1 |
+    | Lighter | 1,054.08 | 0.7 | 1.7 |
+    | Binance | 1,054.40 | 1 | 2.7 |
+    | **Hyperliquid** | 1,054.72 | 1 | 3.7 ← first above half |
+    | Block Scholes | 1,055.04 | 1 | 4.7 |
+    | OKX | 1,055.36 | 1 | 5.7 |
 
-    The MU Spot Oracle Price is **1054.40** (Bybit).
+    The MU Spot Oracle Price is **1,054.72** (Hyperliquid).
   </Tab>
 </Tabs>
 

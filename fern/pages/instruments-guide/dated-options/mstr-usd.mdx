@@ -29,8 +29,8 @@ MSTR options are priced off the **Paradex MSTR Spot Oracle Price**, the same ind
 |--------|-------------|:-----:|:------------:|
 | Pyth | [Pyth MSTR equity index](https://app.pyth.com/explore/Equity.US.MSTR%2FUSD) | 3 | Open hours |
 | Stork | [Stork MSTR oracle price](https://data.stork.network/assets/MSTRUSD) | 2 | Open hours |
-| Binance | [Binance MSTR index price](https://www.binance.com/en/futures/MSTRUSDT) | 1 | Open hours |
-| Bybit | [Bybit MSTR index price](https://www.bybit.com/en/trade/usdt/MSTRUSDT) | 1 | 24/7 |
+| Block Scholes | Block Scholes MSTR spot index | 1 | 24/7 |
+| Binance | [Binance MSTR index price](https://www.binance.com/en/futures/MSTRUSDT) | 1 | 24/7 |
 | Hyperliquid | [Hyperliquid MSTR index price](https://app.hyperliquid.xyz/trade/xyz:MSTR) | 1 | 24/7 |
 | OKX | [OKX MSTR index price](https://www.okx.com/trade-swap/mstr-usdt-swap) | 1 | 24/7 |
 | Lighter | [Lighter MSTR index price](https://app.lighter.xyz/trade/MSTR) | 0.7 | 24/7 |
@@ -43,8 +43,8 @@ MSTR options are priced off the **Paradex MSTR Spot Oracle Price**, the same ind
     |--------|:-----:|:------:|
     | Pyth | 3 | 30.93% |
     | Stork | 2 | 20.62% |
+    | Block Scholes | 1 | 10.31% |
     | Binance | 1 | 10.31% |
-    | Bybit | 1 | 10.31% |
     | Hyperliquid | 1 | 10.31% |
     | OKX | 1 | 10.31% |
     | Lighter | 0.7 | 7.22% |
@@ -53,13 +53,14 @@ MSTR options are priced off the **Paradex MSTR Spot Oracle Price**, the same ind
   <Tab title="Closing hours">
     | Source | Score | Weight |
     |--------|:-----:|:------:|
-    | Bybit | 1 | 21.28% |
-    | Hyperliquid | 1 | 21.28% |
-    | OKX | 1 | 21.28% |
-    | Lighter | 0.7 | 14.89% |
-    | Closing Price | 0.5 | 10.64% |
-    | Internal Price | 0.5 | 10.64% |
-    | **Total** | **4.7** | **100%** |
+    | Block Scholes | 1 | 17.54% |
+    | Binance | 1 | 17.54% |
+    | Hyperliquid | 1 | 17.54% |
+    | OKX | 1 | 17.54% |
+    | Lighter | 0.7 | 12.28% |
+    | Closing Price | 0.5 | 8.77% |
+    | Internal Price | 0.5 | 8.77% |
+    | **Total** | **5.7** | **100%** |
   </Tab>
 </Tabs>
 
@@ -79,29 +80,30 @@ The prices below are illustrative.
 
     | Source | Price | Score | Cumulative score |
     |--------|------:|:-----:|:----------------:|
-    | Lighter | 164.80 | 0.7 | 0.7 |
-    | Bybit | 165.10 | 1 | 1.7 |
-    | OKX | 165.25 | 1 | 2.7 |
-    | Hyperliquid | 165.40 | 1 | 3.7 |
-    | Binance | 165.55 | 1 | 4.7 |
-    | **Stork** | 165.70 | 2 | 6.7 ← first above half |
-    | Pyth | 166.00 | 3 | 9.7 |
+    | Lighter | 165.55 | 0.7 | 0.7 |
+    | OKX | 165.60 | 1 | 1.7 |
+    | Hyperliquid | 165.65 | 1 | 2.7 |
+    | Binance | 165.70 | 1 | 3.7 |
+    | Block Scholes | 165.75 | 1 | 4.7 |
+    | **Stork** | 165.80 | 2 | 6.7 ← first above half |
+    | Pyth | 165.85 | 3 | 9.7 |
 
-    The MSTR Spot Oracle Price is **165.70** (Stork).
+    The MSTR Spot Oracle Price is **165.80** (Stork).
   </Tab>
   <Tab title="Closing hours">
-    Total score is 4.7, so half is 2.35.
+    Total score is 5.7, so half is 2.85.
 
     | Source | Price | Score | Cumulative score |
     |--------|------:|:-----:|:----------------:|
-    | Closing Price | 163.50 | 0.5 | 0.5 |
-    | Internal Price | 163.90 | 0.5 | 1 |
-    | Lighter | 164.20 | 0.7 | 1.7 |
-    | **Bybit** | 164.45 | 1 | 2.7 ← first above half |
-    | Hyperliquid | 164.70 | 1 | 3.7 |
-    | OKX | 164.95 | 1 | 4.7 |
+    | Closing Price | 164.30 | 0.5 | 0.5 |
+    | Internal Price | 164.35 | 0.5 | 1 |
+    | Lighter | 164.40 | 0.7 | 1.7 |
+    | Binance | 164.45 | 1 | 2.7 |
+    | **Hyperliquid** | 164.50 | 1 | 3.7 ← first above half |
+    | Block Scholes | 164.55 | 1 | 4.7 |
+    | OKX | 164.60 | 1 | 5.7 |
 
-    The MSTR Spot Oracle Price is **164.45** (Bybit).
+    The MSTR Spot Oracle Price is **164.50** (Hyperliquid).
   </Tab>
 </Tabs>
 

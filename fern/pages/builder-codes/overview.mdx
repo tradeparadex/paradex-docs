@@ -77,9 +77,7 @@ To fund an account from your app, use the deposit address API, not the Layerswap
 - `POST /v1/deposit-addresses` with `{"network": "base"}` returns a one-time `address` on that network, with `min_amount` and `expires_at`. The deposit is credited to the authenticated account, including an account that has not been funded or deployed yet. Request a new address for each deposit.
 - `GET /v1/deposit-addresses/{id}` returns the deposit's `status`.
 
-The two private routes accept a session token, so a session can pay into its own account. Creating addresses is limited to 30 an hour and 100 a day per account or session, and 300 an hour per IP. Prod offers Arbitrum, Base and Ethereum. Testnet support is coming: until its networks are configured, the networks list is empty.
-
-{/* TODO: Remove the testnet sentence once testnet deposit networks are configured. */}
+The two private routes accept a session token, so a session can pay into its own account. Creating addresses is limited to 30 an hour and 100 a day per account or session, and 300 an hour per IP. Prod offers Arbitrum, Base and Ethereum. Testnet offers Arbitrum Sepolia, listed as `arbitrum`, so on testnet send `{"network": "arbitrum"}`; a network not in the list returns `400 INVALID_DEPOSIT_ADDRESS`.
 
 ## Withdrawing builder fees
 

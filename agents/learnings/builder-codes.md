@@ -25,7 +25,7 @@ Pages live in `fern/pages/builder-codes/` and sit in the REST API tab under a `B
 - A session whose grant names a builder gets `403 REQUEST_NOT_ALLOWED` on RFQ create and execute (the session RFQ gate needs an uncapped grant). RFQ is enabled once per account with `POST /v1/account/paradigm/enable` from the main key; before that RFQ fails with "no active binding for subject".
 - `PARADEX-PRIVY-ACCESS-TOKEN` is optional and skips the minimum balance check when a grant or onboarding creates a new account. It is also accepted as eth parent proof on `POST /v1/onboarding` (enforcement flag off by default).
 - EVM owned subkey registration (`POST /v1/account/keys/subkeys`, main key JWT): SIWE statement `Paradex Subkey Registration: <lowercase pubkey>`, `issuedAt` within 300s, `expirationTime` at most 600s after it, `siwe_message` + 65 byte `evm_signature`; documented in `approvals.mdx`.
-- Deposits for builders go through the deposit address API (`GET /v1/deposit-addresses/networks` public, `POST /v1/deposit-addresses`, `GET /v1/deposit-addresses/{id}`; session tokens accepted), never the web app's Layerswap swap routes. Prod networks come from `DEPOSIT_ADDRESS_NETWORKS` in Helm; testnet has none yet (TODO in `overview.mdx`).
+- Deposits for builders go through the deposit address API (`GET /v1/deposit-addresses/networks` public, `POST /v1/deposit-addresses`, `GET /v1/deposit-addresses/{id}`; session tokens accepted), never the web app's Layerswap swap routes. Networks come from `DEPOSIT_ADDRESS_NETWORKS` in Helm: prod Arbitrum, Base and Ethereum; testnet Arbitrum Sepolia only, listed as `arbitrum`.
 
 ## Last updated
-2026-12-01
+2026-12-02

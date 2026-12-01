@@ -7,7 +7,9 @@ subtitle: Public builder fees, volume and users for every builder
 
 Two public endpoints report the builder fees traders paid each builder. They need no authentication. The Python SDK wraps them as `fetch_builder_stats` and `fetch_builder_leaderboard` on its API client, and the TypeScript SDK as `fetchStats` and `fetchLeaderboard` on `BuilderCodesClient`.
 
-Stats are computed periodically from settled fills that paid a builder fee, so they lag recent fills. Each result's `as_of` says when it was computed.
+Stats are computed periodically from settled fills that paid a builder fee, so they lag recent fills. Each result's `as_of` says when it was computed. Builders also see their volume, fees and user counts in their portfolio in the Paradex app and on the builder leaderboard.
+
+Stats are computed from prod only. On testnet both endpoints return `404`.
 
 ## Builder stats
 

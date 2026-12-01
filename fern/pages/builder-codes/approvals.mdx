@@ -20,11 +20,13 @@ Approvals are per account and per builder. An account can hold live approvals fo
 The account owner approves a builder in one of two ways:
 
 - **In a session grant**, when a builder's app opens a trading session for the user. The grant carries the approval.
-- **As a standalone approval**, when orders are signed with the account's main key or a subkey, and no session is opened.
+- **As a standalone approval**, when orders are signed with the account's main key and no session is opened.
 
 Both routes write the same approval. It is listed, revoked and enforced the same way whichever route created it.
 
-An order placed through a session may name only the builder its own grant approves. The account's other approvals do not apply to that session's orders, so a session opened with a grant that names no builder, or names a different one, cannot place orders for this builder. Orders signed with the main key or a subkey can use any live approval of the account, whichever route wrote it.
+Apps built for other users must open a session with a builder approval in its grant. Subkeys are not supported for Builder Codes, including the subkeys an embedded wallet login creates in the background: they can seem to work with an embedded wallet, but a browser wallet would ask the user to sign every time.
+
+An order placed through a session may name only the builder its own grant approves. The account's other approvals do not apply to that session's orders, so a session opened with a grant that names no builder, or names a different one, cannot place orders for this builder. Orders signed with the main key can use any live approval of the account, whichever route wrote it.
 
 ### The `builder` object
 
@@ -56,7 +58,7 @@ Both SDKs build and sign the approval as part of a session grant. In the Python 
 
 ### Standalone approval
 
-An owner whose orders are signed with the account's main key or a subkey can approve a builder without opening a session:
+An owner whose orders are signed with the account's main key can approve a builder without opening a session:
 
 ```http
 POST /v2/builders/approvals
@@ -162,16 +164,6 @@ These are returned when the session grant or the standalone approval is submitte
 | `SESSIONS_DISABLED` | 403 | Session grant only: sessions are not enabled for this account. It is returned instead of `BUILDER_CODES_NOT_ENABLED` when neither is enabled. |
 | `BUILDER_CODES_NOT_ENABLED` | 403 | Builder codes are not enabled for this account. |
 
-## Subkeys for EVM owned accounts
-
-A subkey of an EVM owned account is registered with `POST /v1/account/keys/subkeys`, called with the main key's JWT. A subkey or a session cannot register one. The EVM owner signs a Sign-In with Ethereum (EIP-4361) message with `personal_sign`:
-
-- The statement is exactly `Paradex Subkey Registration: <subkey public key>`, with the public key in lowercase hex starting with `0x`.
-- `issuedAt` is within 300 seconds of the server's time. `expirationTime` is required, later than `issuedAt`, and at most 600 seconds after it.
-- The domain and chain ID are the ones used to sign in.
-
-Send the message as `siwe_message` and the 65 byte signature, in hex, as `evm_signature`. A message or signature that fails these checks returns `400` `INVALID_REQUEST_PARAMETER`.
-
 ## Listing approvals
 
 ```http
@@ -209,9 +201,7 @@ Returns the main account's approvals, newest first. By default only active appro
 | `approved_at` | When the approval took effect, in Unix milliseconds. |
 | `revoked_at` | When the approval was revoked, in Unix milliseconds, or `0` if it was not. |
 
-{/* TODO: Listing is expected to stop requiring sessions, as revoking does not. Remove the `SESSIONS_DISABLED` case when it does. */}
-
-The request returns `400` for an invalid `include_inactive` value, `403` `SESSIONS_DISABLED` when the account cannot use sessions, `403` `INVALID_TOKEN_SCOPE` for a session token, and `403` `UNAUTHORIZED_ERROR` for a subkey or any other token that is not the main key's.
+The request returns `400` for an invalid `include_inactive` value, `403` `INVALID_TOKEN_SCOPE` for a session token, and `403` `UNAUTHORIZED_ERROR` for a subkey or any other token that is not the main key's.
 
 ## Revoking an approval
 

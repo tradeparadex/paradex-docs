@@ -25,6 +25,7 @@ Builders can follow their earnings with the public [stats and leaderboard](/api/
 | **When** | On every fill of an order that names a builder, in the same settlement as the trade. Partial fills each pay their share. |
 | **Who pays** | The account that placed the order. Maker and taker each pay the builder named on their own order, so the two sides of a fill can pay different builders, or one side can pay a builder while the other pays none. |
 | **Where it goes** | Credited to the builder account's USDC balance. |
+| **Paradex share** | Paradex can keep a share of each builder fee, set on chain. The share is 0% at launch, so the builder receives the whole fee. |
 | **On top of trading fees** | The builder fee is separate from, and in addition to, the [Paradex trading fees](/trading/trading-fees). |
 | **Margin** | The builder fee counts toward the margin a resting order reserves, along with the order itself. |
 | **Rounding** | Computed per fill and per side, in 8 decimal fixed point, rounding down. A fee that rounds down to zero is not charged. |
@@ -35,7 +36,7 @@ Builders can follow their earnings with the public [stats and leaderboard](/api/
 
 {/* TODO: Confirm the caps below are set on chain in every environment these pages are published for. */}
 
-Fees are also capped per market kind (perpetuals and futures, options, and spot), at a level Paradex sets on chain and can change. The cap is 25 bps (`0.0025`) for every kind, and option fees are also capped at 12.5% of the premium. An order whose `builder_fee_rate` is above its market's cap is rejected, never reduced to the cap, and a market kind whose cap is `0` accepts no builder orders.
+Fees are also capped per market kind (perpetuals and futures, options, and spot), at a level Paradex sets on chain and can change. The cap is 25 bps (`0.0025`) for every kind, and option fees are also capped at 12.5% of the premium. On prod, builder fees are switched on after an initial testing period; until Paradex announces them live there, build and test on testnet, as prod refuses builder requests with errors such as `403 BUILDER_CODES_NOT_ENABLED`. An order whose `builder_fee_rate` is above its market's cap is rejected, never reduced to the cap, and a market kind whose cap is `0` accepts no builder orders.
 
 The rate on an order must also be at or below the ceiling the user approved for that builder. A ceiling can be at most the approval maximum Paradex sets, currently `0.0025` (25 bps), so a ceiling can sit above an effective cap, such as an option's premium cap or a lowered cap, but no order can use more than the cap.
 
@@ -74,7 +75,7 @@ All three fields are omitted when the order names no builder, and `builder_fee` 
 To fund an account from your app, use the deposit address API, not the Layerswap swap routes the Paradex web app uses:
 
 - `GET /v1/deposit-addresses/networks` lists the source networks, the token each accepts (USDC) and the smallest and largest amount to send. It needs no JWT.
-- `POST /v1/deposit-addresses` with `{"network": "base"}` returns a one-time `address` on that network, with `min_amount` and `expires_at`. The deposit is credited to the authenticated account, including an account that has not been funded or deployed yet. Request a new address for each deposit.
+- `POST /v1/deposit-addresses` with `{"network": "base"}` returns a one-time `address` on that network, with `min_amount` and `expires_at`. The deposit is credited to the authenticated account, including an account that has not been funded or deployed yet. Request a new address for each deposit. `onboarding_status` and `is_deployed` on `GET /v1/account/info` say whether the account is deployed: a new account reads `ONBOARDING` and `false` until its first deposit deploys it.
 - `GET /v1/deposit-addresses/{id}` returns the deposit's `status`.
 
 The two private routes accept a session token, so a session can pay into its own account. Creating addresses is limited to 30 an hour and 100 a day per account or session, and 300 an hour per IP. Prod offers Arbitrum, Base and Ethereum. Testnet offers Arbitrum Sepolia, listed as `arbitrum`, so on testnet send `{"network": "arbitrum"}`; a network not in the list returns `400 INVALID_DEPOSIT_ADDRESS`.

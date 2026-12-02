@@ -39,7 +39,7 @@ RFQs on Paradex are powered by [Paradigm](https://www.paradigm.co/), an institut
 4. **Execute.** Execute at your limit price. The execution is Fill or Kill: it fills in full against a quote at your price or better, or not at all.
 5. **Settle.** The filled structure settles on Paradex as a single block trade, and the resulting positions appear in your account.
 
-An RFQ stays open until you cancel it. Committing an RFQ to one direction holds less collateral than a two way RFQ, because only that direction is covered.
+An RFQ stays open until you cancel it. Committing an RFQ to one direction holds less collateral than a two way RFQ, because only that direction is covered. An account can hold only one two way RFQ open at a time.
 
 ## Trade RFQs as a taker
 
@@ -49,10 +49,23 @@ Open the RFQ builder from the options page, or from a position or strategy, to c
 
 ### With the API
 
-1. Call [Enable RFQ access](/api/prod/rfqs/rfq-enable) once with a token from your main account. RFQ trading can only be enabled from the main account.
+1. Call [Enable RFQ access](/api/prod/rfqs/rfq-enable) once with a token from your main account. RFQ trading can only be enabled from the main account. Until it is enabled, creating, executing and listing RFQs and reading RFQ market data return `403 RFQ_NOT_ENABLED`.
 2. Check which markets can be quoted with [List markets available for RFQ](/api/prod/rfqs/rfq-markets), and whether the venue is accepting requests with [Get RFQ venue state](/api/prod/rfqs/rfq-platform-state).
 3. Subscribe to the private `rfq` [WebSocket channel](/ws/general-information/subscription-channels). [Create RFQ](/api/prod/rfqs/rfq-create) and [Execute RFQ](/api/prod/rfqs/rfq-execute) are asynchronous, and their results arrive on this channel.
-4. Read the best quotes with [Get RFQ market data](/api/prod/rfqs/rfq-bbo), then execute.
+4. Read the best maker quotes with [Get RFQ market data](/api/prod/rfqs/rfq-bbo), then execute at one of them. See [Read RFQ market data](#read-rfq-market-data).
+
+### Read RFQ market data
+
+[Get RFQ market data](/api/prod/rfqs/rfq-bbo) returns two kinds of prices. Only one of them tells you where an execute fills.
+
+| Fields | What they are | Use them to |
+| --- | --- | --- |
+| `best_executable_ask_price`, `best_executable_ask_quantity` | The best open maker quote to buy from | Buy: execute at this price or higher |
+| `best_executable_bid_price`, `best_executable_bid_quantity` | The best open maker quote to sell to | Sell: execute at this price or lower |
+| `best_bid_price`, `best_ask_price` and their quantities | An indicative price built from the order books of the RFQ's legs | Compare quotes with the market. These are not maker quotes, and an execute at these prices fills only if a maker quote crosses it. |
+
+- The executable fields are returned only to the account that created the RFQ. The quote must still be open when the execute arrives, and each leg is still checked against its price band.
+- A side with no value is left out of the response, not returned as `0`. This applies to the executable fields when no maker has quoted that side, and to the indicative fields, at the strategy level and on each leg, when the books have no depth on that side. Treat a missing field as "no price".
 
 <Note>
 Your account must be funded before it can use RFQ. Until it is deployed on chain by its first deposit or transfer, RFQ requests return `NOT_ONBOARDED`. To use RFQ from a session key, see [Scopes](/api/session-keys/scopes).

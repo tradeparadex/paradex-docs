@@ -111,7 +111,7 @@ An RFQ execution settles as a block trade, which session limits could not bound,
 
 Otherwise RFQ create, execute and drafts return `403 REQUEST_NOT_ALLOWED`, and `POST /v1/account/paradigm/enable` returns `403 INVALID_TOKEN_SCOPE`. An account that is not deployed on chain yet, such as one [opened by its first grant](/api/session-keys/create-a-session#open-a-new-account-with-the-first-grant) and not funded, gets `400 NOT_ONBOARDED` on every RFQ route.
 
-A session cannot enable RFQ on an account: `POST /v1/account/paradigm/enable` only tells it whether the owner already has. The owner's main key session makes the first call. A revoked session can no longer execute an RFQ, even one it created.
+A session cannot enable RFQ on an account: `POST /v1/account/paradigm/enable` only tells it whether the owner already has. The owner's main key session makes the first call. Until the owner does, RFQ create, execute, list and market data return `403 RFQ_NOT_ENABLED`. A revoked session can no longer execute an RFQ, even one it created.
 
 ### Owner only (no session)
 

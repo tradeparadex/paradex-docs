@@ -1,7 +1,7 @@
 asyncapi: 2.6.0
 info:
     title: WebSocket channels
-    version: 1.9.0
+    version: 1.9.1
     description: |
         Channels for real-time updates.
 
@@ -1327,7 +1327,7 @@ components:
                     example: USDC
                     type: string
                 status:
-                    description: Status of the acc - like ACTIVE, LIQUIDATION
+                    description: Margin state of the account, like ACTIVE or LIQUIDATION. UNSPECIFIED means there is no margin summary yet, as for an account not yet deployed (is_deployed on GET /account/info). Not the onboarding state
                     example: ACTIVE
                     type: string
                 total_collateral:

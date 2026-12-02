@@ -66,7 +66,7 @@ Session limits are not enforced at launch, so the server only accepts a grant th
 { "account": "0x0", "maxFeeRate": "0", "expiresAt": 0 }
 ```
 
-An EVM owned account can instead approve a builder, a front end that may add its own fee to the orders the session places. Builder approvals may be limited during rollout.
+An EVM owned account can instead approve a builder, a front end that may add its own fee to the orders the session places. Builder approvals may be limited during rollout. A grant that approves a builder from an account that does not have access yet returns `403 BUILDER_CODES_NOT_ENABLED`.
 
 - `account` is the builder's Paradex account, which cannot be the granting account.
 - `maxFeeRate` is the highest fee the builder may charge, as a decimal fraction above `0` with at most 8 decimal places, and at most `0.01`. Each order's builder fee is also held to the cap Paradex sets for its market kind, which can be lower.
@@ -320,7 +320,8 @@ An EVM wallet that has no Paradex account yet can open one with its first sessio
 | 400 | `SESSION_LIMIT_REACHED` | The account holds the most active sessions it may. Revoke one first. |
 | 400 | `BUILDER_APPROVAL_LIMIT_REACHED` | A covered account already holds the most live builder approvals it may |
 | 400 | `BUILDER_APPROVAL_STALE` | The builder's approval was revoked after the grant was signed, or a live approval for the same builder has other terms. Sign a new grant. |
-| 403 | `SESSIONS_DISABLED` | Sessions, or builder approvals for a grant that approves a builder, are not available for this account yet |
+| 403 | `SESSIONS_DISABLED` | Sessions are not available for this account yet |
+| 403 | `BUILDER_CODES_NOT_ENABLED` | The grant approves a builder, and builder approvals are not available for this account yet |
 
 When the grant opens a new account it can also return:
 

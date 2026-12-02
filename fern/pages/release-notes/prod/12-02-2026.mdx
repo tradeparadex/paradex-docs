@@ -1,0 +1,21 @@
+## v1.174.2
+
+<ChangelogTags tags={["UI", "API"]} />
+
+#### UI
+
+* Withdrawing from an EVM account to its own wallet no longer warns that it is not your parent wallet.
+* Trade page tabs now show the mark price, and options tabs show the spot price.
+* Traders can pick the app's on device model and choose whether it loads when the app opens.
+* EVM sub accounts and vault operators can now change their username and transfer funds out with the owner's wallet.
+
+#### API
+
+* Subkey registration errors for EVM owned accounts now say which message the owner wallet must sign.
+* Account info now shows whether an account is deployed and its onboarding status.
+* The RFQ market data endpoint now omits a side with no depth instead of returning a zero price.
+* The RFQ market data endpoint now returns the best maker quote on each side, the price an execute fills at.
+* RFQ requests from accounts without RFQ enabled now return an error explaining how to enable it.
+* Deposit addresses can now be tested on testnet from Arbitrum Sepolia.
+* Orders and leverage changes are refused until the account's first deposit has activated it.
+

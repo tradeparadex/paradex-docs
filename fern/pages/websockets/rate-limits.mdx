@@ -12,17 +12,17 @@ Order methods (`order.create`, `order.create_batch`, `order.modify`, `order.canc
 
 | Orders | Methods | Rate Limit | Per |
 |--------|---------|------------|-----|
-| All orders | All methods above | 100 req/s OR 3600 req/m | Account |
-| Retail Orders, in addition | `order.create`, `order.create_batch`, `order.modify` | 10 req/s OR 10 req/m OR 100 req/h OR 2000 req/24h | Account |
+| All orders | All methods above | 800 req/s OR 17250 req/m | Account |
+| Retail Orders, in addition | `order.create`, `order.create_batch`, `order.modify` | 3 req/s OR 30 req/m OR 500 req/h OR 2000 req/24h | Account |
 
 - Retail Orders are orders sent after authenticating with an interactive token. See [Retail vs Pro Orders](/trading/trader-profiles). Over WebSocket, a Retail Order over its limit is rejected rather than switched to Pro Order behavior.
 - A batch request counts as one request, whatever the number of orders in it.
-- Order requests sent through the REST API count toward this limit as well.
+- The limits are the same as the [REST API order limits](/api/general-information/rate-limits/api), and order requests sent through the REST API count toward them as well.
 - There is no IP based limit on order methods over WebSocket.
 - A request over the limit is rejected with error code `42901`. See [Error Handling](/ws/general-information/error-handling).
 
 <Note>
-The WebSocket order limit is lower than the [REST API order limit](/api/general-information/rate-limits/api). For high throughput order entry, prefer batch methods, for example `order.cancel_batch` followed by `order.create_batch` to update quotes on several levels at once.
+For high throughput order entry, prefer batch methods, for example `order.cancel_batch` followed by `order.create_batch` to update quotes on several levels at once.
 </Note>
 
 ## Messages and Subscriptions

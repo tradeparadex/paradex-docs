@@ -4,7 +4,7 @@
     "description": "The following describe Paradex API.\n\n## Server errors\n\nAny endpoint can answer a 5xx that its reference does not list. An endpoint\nlists a server error only when it returns one for a reason of its own, and\nthen says what to do about it.\n\n- Branch on the HTTP status, not on the body. A 5xx body is usually the JSON\n  error object, but one from the infrastructure in front of the API may not\n  be JSON at all.\n- `503` with `SERVICE_UNAVAILABLE` means the request could not be served in\n  time or a service it needs is unavailable, and is worth retrying later.\n  Other 5xx are unexpected failures.\n- Retry a read that answers 5xx with backoff.\n- A write that answers 5xx, or times out, may or may not have been applied.\n  Read the result back before retrying it: an order sent with a `client_id`\n  can be looked up with `GET /orders/by_client_id/{client_id}`.\n",
     "title": "Paradex REST API",
     "contact": {},
-    "version": "1.155.0"
+    "version": "1.158.0"
   },
   "paths": {
     "/account": {
@@ -14,7 +14,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Respond with requester's account information\n",
+        "description": "Respond with requester's account information\n\n`status` is the account's margin state. `UNSPECIFIED` means there is no\nmargin summary for the account yet, as for an account whose contract is not\ndeployed until its first deposit. Read `onboarding_status` and `is_deployed`\non `GET /account/info` to tell those apart.\n",
         "tags": [
           "Account"
         ],
@@ -246,6 +246,7 @@
             "BearerToken": []
           }
         ],
+        "description": "Respond with requester's account information.\n\n`onboarding_status` and `is_deployed` tell an account that exists apart from\none that can trade: a new main account is created at onboarding, and its\ncontract may wait for its first deposit. Until then `onboarding_status` is\n`ONBOARDING`, `is_deployed` is `false`, and `GET /account` answers with zero\nbalances and `status` `UNSPECIFIED`. A blocked account reads `is_deployed`\n`false` whether or not it has a contract.\n",
         "tags": [
           "Account"
         ],
@@ -5792,7 +5793,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Lists the authenticated account's RFQs, most recent first.\n\nThis is a synchronous read from the RFQ venue. It returns one page of RFQs\n(up to 100 by default, sized via `page_size`), optionally filtered by `state`.\nThe page is built from the RFQs the venue holds for the account and every\naccount sharing its RFQ registration, of which only the authenticated\naccount's are returned — a busy set of related accounts can therefore leave a\npage short. The response's `next` field carries the venue's cursor to the\nfollowing page; pass it back as `cursor` to continue, and stop only when it\nis null — an empty `results` with a non-null `next` is normal, since the\ncursor tracks the venue's page, not this account's records. Each\nresult includes the venue-issued RFQ identifier, lifecycle state, quantity,\nlegs, counterparties, timestamps, and optional close reason. Venue state and\nclose-reason strings are passed through. `mark_price`, when present, is the\nvenue's structure mark at the moment the RFQ was created — the reference the\ntaker was quoted against — recorded by Paradex at create. It is omitted when\nunknown: an RFQ created before that recording began, a structure the venue\nhad not priced at create, or a mark past its retention. `filled_quantity` is\nthe size that has settled: below `quantity` after a partial execution, and\n`0` for an RFQ that has not executed or is still settling. It is omitted\nwhile the venue does not report it.\n",
+        "description": "Lists the authenticated account's RFQs, most recent first.\n\nThis is a synchronous read from the RFQ venue. It returns one page of RFQs\n(up to 100 by default, sized via `page_size`), optionally filtered by `state`.\nThe page is built from the RFQs the venue holds for the account and every\naccount sharing its RFQ registration, of which only the authenticated\naccount's are returned — a busy set of related accounts can therefore leave a\npage short. The response's `next` field carries the venue's cursor to the\nfollowing page; pass it back as `cursor` to continue, and stop only when it\nis null — an empty `results` with a non-null `next` is normal, since the\ncursor tracks the venue's page, not this account's records. Each\nresult includes the venue-issued RFQ identifier, lifecycle state, quantity,\nlegs, counterparties, timestamps, and optional close reason. Venue state and\nclose-reason strings are passed through. `mark_price`, when present, is the\nvenue's structure mark at the moment the RFQ was created — the reference the\ntaker was quoted against — recorded by Paradex at create. It is omitted when\nunknown: an RFQ created before that recording began, a structure the venue\nhad not priced at create, or a mark past its retention. `filled_quantity` is\nthe size that has settled: below `quantity` after a partial execution, and\n`0` for an RFQ that has not executed or is still settling. It is omitted\nwhile the venue does not report it.\n\nRFQ access must be enabled for the account first, with\n`POST /account/paradigm/enable` and a main-key token. Until it is, the request\nis rejected with `403` and error `RFQ_NOT_ENABLED`.\n",
         "tags": [
           "Rfqs"
         ],
@@ -5860,7 +5861,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "RFQ_NOT_ENABLED: RFQ is not enabled for the account",
             "content": {
               "application/json": {
                 "schema": {
@@ -5877,7 +5878,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Creates an RFQ for the authenticated account.\n\nRFQ creation is asynchronous. Subscribe to the private WebSocket channel\n`rfq` before sending the request. A successful HTTP response is `202 Accepted`\nand contains a Paradex `request_id`; it confirms only that the command was\nqueued. The later WebSocket `RESULT` event with the same `request_id` reports\nwhether the venue accepted the command. On success, the event's top-level\n`rfq_id` is the venue-issued identifier used by the read, execute, cancel, and\nfiltered-subscription APIs.\n\nThe request accepts up to 25 legs. It must contain at least one strategy leg,\nrepresented by omitting `price`. At least one strategy leg must have\n`side=BUY`, and at least one must have `ratio=1`. A hedge leg is marked by\nany strictly positive `price`; the value is ignored and the leg is fixed at the\nmarket's mark price when the RFQ is created, rounded to the nearest price\nincrement. A mark below half an increment is rejected. All quantities and\nratios are positive decimal strings. Every leg market must exist on Paradex and\nbe available for RFQ. The strategy quantity must be at least the largest\nminimum block size among its strategy legs.\n\nThe optional `side` commits the RFQ to one direction of the strategy, `BUY`\nor `SELL`, read the same way as a leg's `side`. Omitting it leaves the RFQ\ntwo-way. Makers always quote both directions either way; what the commitment\nchanges is the taker's own side. A committed RFQ may only be executed in that\ndirection, an execute on the other one is rejected, and the collateral held\nagainst it covers that direction alone instead of the more expensive of the\ntwo. So committing is cheaper for a taker who already knows which way they are\ngoing.\n\nAn account may hold only one two-way RFQ open at a time, and any number of\ncommitted ones up to a total limit. An RFQ stays open until the venue closes\nit. Cancelling is what closes it, but the cancellation is asynchronous: an\naccount is normally free to create its next two-way RFQ once the WebSocket\n`RESULT` event for the cancel reports success, not when the cancel request is\nsent. A create issued before that, or immediately after it, may be rejected by\na `RESULT` event saying the account already has an RFQ open, and can be\nretried.\n\nThe platform selects eligible counterparties; a client-supplied\n`counterparties` value is ignored. The optional `strategy` field is a draft\nlabel and is not sent to the venue.\n\nThe optional `max_slippage` sets the collateral held against this RFQ while it\nis open, as a fraction of the underlying's spot price. It replaces the\nconfigured bound, must be greater than zero and at most 1, and applies to every\nunderlying the strategy touches; the market's own price band caps it, so a value\nbeyond the band holds no more. A wider value holds more collateral.\n\nIt does **not** limit the price this RFQ may execute at. A quote worse than it\nmay still be executed: what the execution actually costs is charged against the\naccount at that point, so it is accepted while the account meets its margin\nrequirement at the agreed price. The market's price band is what bounds the\nexecution, applied to the resulting trade.\n\nValidation or risk-check failures that occur after queueing are reported by\nthe WebSocket `RESULT` event. Its `result.allowed_side` is the direction the RFQ\nwas accepted for: the committed `side` when the request carried one, `TWO_WAY`\nwhen it did not, and `BUY` or `SELL` when a two-way request was accepted for one\ndirection only because the account cannot sustain the other.\n\n`result.allowed_side` is what the commitment and the reserve above are stated\nin, so it, and not the `side` that was sent, is the answer to read. Where\nParadex does not risk-check the create it is empty, and a `side` sent with that\nrequest commits nothing: the RFQ is two-way, and either direction may be\nexecuted.\n\nWhile the RFQ venue is `AVAILABLE_CANCEL_ONLY` or `UNAVAILABLE` for Paradex,\nthe request is rejected with `400` and error `RFQ_VENUE_UNAVAILABLE`. The\ncurrent state is readable at `GET /rfqs/platform-state`.\n",
+        "description": "Creates an RFQ for the authenticated account.\n\nRFQ creation is asynchronous. Subscribe to the private WebSocket channel\n`rfq` before sending the request. A successful HTTP response is `202 Accepted`\nand contains a Paradex `request_id`; it confirms only that the command was\nqueued. The later WebSocket `RESULT` event with the same `request_id` reports\nwhether the venue accepted the command. On success, the event's top-level\n`rfq_id` is the venue-issued identifier used by the read, execute, cancel, and\nfiltered-subscription APIs.\n\nThe request accepts up to 25 legs. It must contain at least one strategy leg,\nrepresented by omitting `price`. At least one strategy leg must have\n`side=BUY`, and at least one must have `ratio=1`. A hedge leg is marked by\nany strictly positive `price`; the value is ignored and the leg is fixed at the\nmarket's mark price when the RFQ is created, rounded to the nearest price\nincrement. A mark below half an increment is rejected. All quantities and\nratios are positive decimal strings. Every leg market must exist on Paradex and\nbe available for RFQ. The strategy quantity must be at least the largest\nminimum block size among its strategy legs.\n\nThe optional `side` commits the RFQ to one direction of the strategy, `BUY`\nor `SELL`, read the same way as a leg's `side`. Omitting it leaves the RFQ\ntwo-way. Makers always quote both directions either way; what the commitment\nchanges is the taker's own side. A committed RFQ may only be executed in that\ndirection, an execute on the other one is rejected, and the collateral held\nagainst it covers that direction alone instead of the more expensive of the\ntwo. So committing is cheaper for a taker who already knows which way they are\ngoing.\n\nAn account may hold only one two-way RFQ open at a time, and any number of\ncommitted ones up to a total limit. An RFQ stays open until the venue closes\nit. Cancelling is what closes it, but the cancellation is asynchronous: an\naccount is normally free to create its next two-way RFQ once the WebSocket\n`RESULT` event for the cancel reports success, not when the cancel request is\nsent. A create issued before that, or immediately after it, may be rejected by\na `RESULT` event saying the account already has an RFQ open, and can be\nretried.\n\nThe platform selects eligible counterparties; a client-supplied\n`counterparties` value is ignored. The optional `strategy` field is a draft\nlabel and is not sent to the venue.\n\nThe optional `max_slippage` sets the collateral held against this RFQ while it\nis open, as a fraction of the underlying's spot price. It replaces the\nconfigured bound, must be greater than zero and at most 1, and applies to every\nunderlying the strategy touches; the market's own price band caps it, so a value\nbeyond the band holds no more. A wider value holds more collateral.\n\nIt does **not** limit the price this RFQ may execute at. A quote worse than it\nmay still be executed: what the execution actually costs is charged against the\naccount at that point, so it is accepted while the account meets its margin\nrequirement at the agreed price. The market's price band is what bounds the\nexecution, applied to the resulting trade.\n\nValidation or risk-check failures that occur after queueing are reported by\nthe WebSocket `RESULT` event. Its `result.allowed_side` is the direction the RFQ\nwas accepted for: the committed `side` when the request carried one, `TWO_WAY`\nwhen it did not, and `BUY` or `SELL` when a two-way request was accepted for one\ndirection only because the account cannot sustain the other.\n\n`result.allowed_side` is what the commitment and the reserve above are stated\nin, so it, and not the `side` that was sent, is the answer to read. Where\nParadex does not risk-check the create it is empty, and a `side` sent with that\nrequest commits nothing: the RFQ is two-way, and either direction may be\nexecuted.\n\nWhile the RFQ venue is `AVAILABLE_CANCEL_ONLY` or `UNAVAILABLE` for Paradex,\nthe request is rejected with `400` and error `RFQ_VENUE_UNAVAILABLE`. The\ncurrent state is readable at `GET /rfqs/platform-state`.\n\nRFQ access must be enabled for the account first, with\n`POST /account/paradigm/enable` and a main-key token. Until it is, the request\nis rejected with `403` and error `RFQ_NOT_ENABLED`.\n",
         "tags": [
           "Rfqs"
         ],
@@ -5926,7 +5927,7 @@
             }
           },
           "403": {
-            "description": "REQUEST_NOT_ALLOWED: a session token",
+            "description": "REQUEST_NOT_ALLOWED: a session token; RFQ_NOT_ENABLED: RFQ is not enabled for the account",
             "content": {
               "application/json": {
                 "schema": {
@@ -6286,7 +6287,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Returns live strategy-level and per-leg market data for one RFQ.\n\nThe response contains the best bid and ask, available quantities, mark price,\nacceptable price band, and per-leg market data. Decimal values are encoded as\nstrings. Implied-volatility fields are populated for option legs when supplied\nby the venue.\n\nThe RFQ must be visible to the authenticated account and currently available\nfrom the venue. Unknown, closed, or inaccessible RFQs return `404 Not Found`.\n",
+        "description": "Returns indicative strategy-level and per-leg market data for one RFQ.\n\nThe response contains the best bid and ask, available quantities, mark price,\nacceptable price band, and per-leg market data. Decimal values are encoded as\nstrings. Implied-volatility fields are populated for option legs when supplied\nby the venue.\n\nThe values are indicative. The venue builds the strategy best bid and ask from\nthe order books of the RFQ's legs. Each leg is read on the bid or ask side by\nthe sign of its ratio, and the quantity is the strategy size the thinnest leg\nallows: that leg's depth divided by the absolute value of its ratio, rounded\ndown to its size increment. When the venue nets hedge legs into the strategy,\nthey enter the bid, ask and band at their fixed price and the mark at the\nperpetual's mark, and `legs` does not list them.\n\nThese values are not maker quotes, and an execute at one of these prices\nfills only if a maker quote crosses it: executes match maker quotes, not the\nleg books.\n\nTo execute, use `best_executable_ask_price` (to buy) or\n`best_executable_bid_price` (to sell). Each is the best open maker quote on\nthat side, with its quantity in `best_executable_ask_quantity` and\n`best_executable_bid_quantity`, so an execute at that price or better fills\nagainst it if the quote is still open. They are returned only to the account\nthat created the RFQ, and a side with no open maker quote is omitted. The\nvenue still checks each leg against its price band at execution.\n\nA side with no executable size is omitted (price, quantity and implied\nvolatility), both at the strategy level and on each leg. A strategy side is\nalso omitted when every leg has depth but the thinnest one rounds down to\nzero. An omitted field means \"no value\", never zero.\n\nThe RFQ must be visible to the authenticated account and currently available\nfrom the venue. Unknown, closed, or inaccessible RFQs return `404 Not Found`.\n\nRFQ access must be enabled for the account first, with\n`POST /account/paradigm/enable` and a main-key token. Until it is, the request\nis rejected with `403` and error `RFQ_NOT_ENABLED`.\n",
         "tags": [
           "Rfqs"
         ],
@@ -6335,7 +6336,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "RFQ_NOT_ENABLED: RFQ is not enabled for the account",
             "content": {
               "application/json": {
                 "schema": {
@@ -6364,7 +6365,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Queues a taker limit Fill-or-Kill order against an RFQ.\n\nExecution is asynchronous. Subscribe to the private WebSocket channel `rfq`\nbefore sending the request. A `202 Accepted` response contains a Paradex\n`request_id` and confirms only that the command was queued. The later\nWebSocket `RESULT` event with the same `request_id` reports success or failure;\non success, `result.order_id` is the venue-issued order identifier.\n\n`quantity` must be a positive decimal string. `side` is `BUY` or `SELL`.\n`price` is the signed net strategy price, so zero and negative values are valid\nfor multi-leg credit strategies.\n\n`side` must be a direction the RFQ was accepted for, which its create result\nreports as `result.allowed_side`: the direction an RFQ created with a `side` was\ncommitted to, or either direction for a `TWO_WAY` one. An execute on any other\nside is rejected by the `RESULT` event, because the collateral held against the\nRFQ never covered it. An empty `result.allowed_side` is an RFQ Paradex did not\nrisk-check, which holds no such collateral and accepts either direction.\n\nValidation or risk-check failures that occur after queueing are reported by\nthe WebSocket `RESULT` event.\n\nWhile the RFQ venue is `AVAILABLE_CANCEL_ONLY` or `UNAVAILABLE` for Paradex,\nthe request is rejected with `400` and error `RFQ_VENUE_UNAVAILABLE`. The\ncurrent state is readable at `GET /rfqs/platform-state`.\n",
+        "description": "Queues a taker limit Fill-or-Kill order against an RFQ.\n\nExecution is asynchronous. Subscribe to the private WebSocket channel `rfq`\nbefore sending the request. A `202 Accepted` response contains a Paradex\n`request_id` and confirms only that the command was queued. The later\nWebSocket `RESULT` event with the same `request_id` reports success or failure;\non success, `result.order_id` is the venue-issued order identifier.\n\n`quantity` must be a positive decimal string. `side` is `BUY` or `SELL`.\n`price` is the signed net strategy price, so zero and negative values are valid\nfor multi-leg credit strategies.\n\n`side` must be a direction the RFQ was accepted for, which its create result\nreports as `result.allowed_side`: the direction an RFQ created with a `side` was\ncommitted to, or either direction for a `TWO_WAY` one. An execute on any other\nside is rejected by the `RESULT` event, because the collateral held against the\nRFQ never covered it. An empty `result.allowed_side` is an RFQ Paradex did not\nrisk-check, which holds no such collateral and accepts either direction.\n\nValidation or risk-check failures that occur after queueing are reported by\nthe WebSocket `RESULT` event.\n\nWhile the RFQ venue is `AVAILABLE_CANCEL_ONLY` or `UNAVAILABLE` for Paradex,\nthe request is rejected with `400` and error `RFQ_VENUE_UNAVAILABLE`. The\ncurrent state is readable at `GET /rfqs/platform-state`.\n\nRFQ access must be enabled for the account first, with\n`POST /account/paradigm/enable` and a main-key token. Until it is, the request\nis rejected with `403` and error `RFQ_NOT_ENABLED`.\n",
         "tags": [
           "Rfqs"
         ],
@@ -6424,7 +6425,7 @@
             }
           },
           "403": {
-            "description": "REQUEST_NOT_ALLOWED: a session token",
+            "description": "REQUEST_NOT_ALLOWED: a session token; RFQ_NOT_ENABLED: RFQ is not enabled for the account",
             "content": {
               "application/json": {
                 "schema": {
@@ -8001,7 +8002,7 @@
         ]
       },
       "post": {
-        "description": "Opens a session from a grant signed by the account owner. The grant's\nsignature is the authentication, so no token is needed.\n\nThe session key named in the grant can then sign in with `POST /v1/auth`\nfor the granting account and for each listed subaccount, one token per\naccount. A session can trade within its scopes and limits but can never\nwithdraw or transfer funds.\n\n`grant` is the `SessionGrant` message exactly as signed, with its camelCase\nfield names. EVM-owned accounts sign it as EIP-712 (`signature_type`\n`eip712`, with the wallet's current chain as `signature_chain_id`);\nStark-owned accounts sign it as SNIP-12 (`snip12`) with their main key.\nGrants naming a builder are accepted from EVM-owned accounts only.\n\nEvery limit is stated in the grant: a positive decimal, or `none` for no cap.\n`markets` lists at least one market, `*` meaning every permitted market. The\nlimits are stored exactly as signed, with no server defaults. The server\naccepts a number only for the limits it enforces: every other limit must be\n`none`, and `markets` `[\"*\"]`, or the request returns `LIMIT_INVALID`.\nBuilder grants follow the same rules. Where the server caps a limit, a value over\nthe cap, or `none`, returns `LIMIT_INVALID`. A builder `maxFeeRate` of zero,\nwith more than 8 decimal places, or over the server cap returns\n`INVALID_GRANT`. A grant naming a builder from an account that cannot\napprove builders yet returns `SESSIONS_DISABLED`.\n\nA grant from a wallet with no Paradex account opens the account and its first\nsession in one call. The account is deployed when it is first funded. It takes\nthe checks onboarding takes, so it can also answer the onboarding errors below,\nand it lists no subaccounts. `referral_code`, `marketing_code` and `utm` work\nas on `POST /v2/onboarding` and are read only for such a request; they are not\npart of what the wallet signs, so a grant naming a builder ignores them. A\n`PARADEX-PRIVY-ACCESS-TOKEN` header skips the balance check for a verified Privy\nuser's wallet. Contract wallets cannot open an account this way.\n\nEach grant can be used once: resubmitting it, or another grant with the same\nnonce, returns `NONCE_REUSED`. Every grant needs a fresh session key: a key\nonce used by a session, even one revoked or expired, returns\n`SESSION_KEY_IN_USE`. The grant must use the field names exactly as defined,\neach once per object, or it returns `INVALID_GRANT`. A grant that names a\nbuilder also records the builder approval for every listed account; revoking\nthe session later does not revoke that approval.\n\n| Error | Meaning |\n| --- | --- |\n| `INVALID_SIGNATURE` | The signature is not the account owner's (a contract wallet's never is), does not match `signature_type`, or names an account that cannot be verified. |\n| `GRANT_EXPIRED` | `expiresAt` has passed, or `issuedAt` is outside the accepted window. |\n| `INVALID_ENVIRONMENT` | The grant is for another environment. |\n| `INVALID_CHAIN` | The grant is for another Paradex chain. |\n| `SCOPE_NOT_ALLOWED` | A scope is unknown, reserved, or not allowed with a builder. |\n| `LIMIT_INVALID` | A limit is malformed, missing, not `none` where the server does not enforce it, over the server ceiling, or the expiry is longer than allowed. |\n| `NONCE_REUSED` | The grant or its nonce was already used. |\n| `ACCOUNT_NOT_ELIGIBLE` | The account or a listed subaccount cannot hold sessions. |\n| `INVALID_GRANT` | The grant does not match the `SessionGrant` schema, or its builder `maxFeeRate` is zero, has more than 8 decimal places or is over the cap. |\n| `SESSION_KEY_IN_USE` | The session key is, or was, a key of a listed account. |\n| `SESSION_LIMIT_REACHED` | The account holds the maximum number of active sessions; revoke one first. |\n| `BUILDER_APPROVAL_LIMIT_REACHED` | A listed account holds the maximum number of live builder approvals. |\n| `BUILDER_APPROVAL_STALE` | The builder approval was revoked after this grant was signed, or the grant would change the terms a live session with this builder runs on; revoke the approval first or sign a new grant. |\n| `SESSIONS_DISABLED` | Sessions, or builder approvals for a grant that names a builder, are not enabled for this account. |\n| `INVALID_MARKETING_CODE` | The grant would open an account and `marketing_code` is not a known code. |\n| `INVALID_REQUEST_PARAMETER` | The grant would open an account and `marketing_code` is not `campaign:code`, or `utm` lacks `source` or `campaign`. |\n| `INSUFFICIENT_MIN_CHAIN_BALANCE` | The grant would open an account and the wallet does not hold the minimum balance. |\n| `ETHEREUM_ADDRESS_BLOCKED` | The account is blocked, or the grant would open an account and the wallet failed screening. |\n| `PARENT_ADDRESS_ALREADY_ONBOARDED` | The wallet that signed already owns a different account. |\n| `ONBOARDING_RATE_LIMITED` | 429: too many new accounts; try again later. |\n",
+        "description": "Opens a session from a grant signed by the account owner. The grant's\nsignature is the authentication, so no token is needed.\n\nThe session key named in the grant can then sign in with `POST /v1/auth`\nfor the granting account and for each listed subaccount, one token per\naccount. A session can trade within its scopes and limits but can never\nwithdraw or transfer funds.\n\n`grant` is the `SessionGrant` message exactly as signed, with its camelCase\nfield names. EVM-owned accounts sign it as EIP-712 (`signature_type`\n`eip712`, with the wallet's current chain as `signature_chain_id`);\nStark-owned accounts sign it as SNIP-12 (`snip12`) with their main key.\nGrants naming a builder are accepted from EVM-owned accounts only.\n\nEvery limit is stated in the grant: a positive decimal, or `none` for no cap.\n`markets` lists at least one market, `*` meaning every permitted market. The\nlimits are stored exactly as signed, with no server defaults. The server\naccepts a number only for the limits it enforces: every other limit must be\n`none`, and `markets` `[\"*\"]`, or the request returns `LIMIT_INVALID`.\nBuilder grants follow the same rules. Where the server caps a limit, a value over\nthe cap, or `none`, returns `LIMIT_INVALID`. A builder `maxFeeRate` of zero,\nwith more than 8 decimal places, or over the server cap returns\n`INVALID_GRANT`. A grant naming a builder from an account that cannot\napprove builders yet returns `BUILDER_CODES_NOT_ENABLED`.\n\nA grant from a wallet with no Paradex account opens the account and its first\nsession in one call. The account is deployed when it is first funded. It takes\nthe checks onboarding takes, so it can also answer the onboarding errors below,\nand it lists no subaccounts. `referral_code`, `marketing_code` and `utm` work\nas on `POST /v2/onboarding` and are read only for such a request; they are not\npart of what the wallet signs, so a grant naming a builder ignores them. A\n`PARADEX-PRIVY-ACCESS-TOKEN` header skips the balance check for a verified Privy\nuser's wallet. Contract wallets cannot open an account this way.\n\nEach grant can be used once: resubmitting it, or another grant with the same\nnonce, returns `NONCE_REUSED`. Every grant needs a fresh session key: a key\nonce used by a session, even one revoked or expired, returns\n`SESSION_KEY_IN_USE`. The grant must use the field names exactly as defined,\neach once per object, or it returns `INVALID_GRANT`. A grant that names a\nbuilder also records the builder approval for every listed account; revoking\nthe session later does not revoke that approval.\n\n| Error | Meaning |\n| --- | --- |\n| `INVALID_SIGNATURE` | The signature is not the account owner's (a contract wallet's never is), does not match `signature_type`, or names an account that cannot be verified. |\n| `GRANT_EXPIRED` | `expiresAt` has passed, or `issuedAt` is outside the accepted window. |\n| `INVALID_ENVIRONMENT` | The grant is for another environment. |\n| `INVALID_CHAIN` | The grant is for another Paradex chain. |\n| `SCOPE_NOT_ALLOWED` | A scope is unknown, reserved, or not allowed with a builder. |\n| `LIMIT_INVALID` | A limit is malformed, missing, not `none` where the server does not enforce it, over the server ceiling, or the expiry is longer than allowed. |\n| `NONCE_REUSED` | The grant or its nonce was already used. |\n| `ACCOUNT_NOT_ELIGIBLE` | The account or a listed subaccount cannot hold sessions. |\n| `INVALID_GRANT` | The grant does not match the `SessionGrant` schema, or its builder `maxFeeRate` is zero, has more than 8 decimal places or is over the cap. |\n| `SESSION_KEY_IN_USE` | The session key is, or was, a key of a listed account. |\n| `SESSION_LIMIT_REACHED` | The account holds the maximum number of active sessions; revoke one first. |\n| `BUILDER_APPROVAL_LIMIT_REACHED` | A listed account holds the maximum number of live builder approvals. |\n| `BUILDER_APPROVAL_STALE` | The builder approval was revoked after this grant was signed, or the grant would change the terms a live session with this builder runs on; revoke the approval first or sign a new grant. |\n| `SESSIONS_DISABLED` | Sessions are not enabled for this account. |\n| `BUILDER_CODES_NOT_ENABLED` | The grant names a builder and builder approvals are not enabled for this account. |\n| `INVALID_MARKETING_CODE` | The grant would open an account and `marketing_code` is not a known code. |\n| `INVALID_REQUEST_PARAMETER` | The grant would open an account and `marketing_code` is not `campaign:code`, or `utm` lacks `source` or `campaign`. |\n| `INSUFFICIENT_MIN_CHAIN_BALANCE` | The grant would open an account and the wallet does not hold the minimum balance. |\n| `ETHEREUM_ADDRESS_BLOCKED` | The account is blocked, or the grant would open an account and the wallet failed screening. |\n| `PARENT_ADDRESS_ALREADY_ONBOARDED` | The wallet that signed already owns a different account. |\n| `ONBOARDING_RATE_LIMITED` | 429: too many new accounts; try again later. |\n",
         "tags": [
           "Sessions"
         ],
@@ -8050,7 +8051,7 @@
             }
           },
           "403": {
-            "description": "SESSIONS_DISABLED",
+            "description": "SESSIONS_DISABLED, BUILDER_CODES_NOT_ENABLED",
             "content": {
               "application/json": {
                 "schema": {
@@ -10812,6 +10813,11 @@
             "type": "boolean",
             "example": true
           },
+          "calls": {
+            "description": "Pushes about the Calls the account follows.",
+            "type": "boolean",
+            "example": true
+          },
           "fills": {
             "type": "boolean",
             "example": true
@@ -11061,6 +11067,11 @@
             "type": "boolean",
             "example": false
           },
+          "is_deployed": {
+            "description": "True once the account's contract is deployed on Paradex Chain and the\naccount is not blocked. False for a main account waiting for its first\ndeposit, whose GET /account summary reads zero with status UNSPECIFIED,\nand for any blocked account (see onboarding_status).",
+            "type": "boolean",
+            "example": true
+          },
           "isolated_market": {
             "description": "Isolated market for the account",
             "type": "string",
@@ -11074,6 +11085,22 @@
               }
             ],
             "example": "main"
+          },
+          "onboarding_status": {
+            "description": "Onboarding state of the account. ONBOARDING means the account exists\nbut its contract is not deployed yet: a new main account's deploy may\nwait for its first deposit. BLOCKED covers every kind of block. Not\nthe margin state, which GET /account returns as status.",
+            "enum": [
+              "ONBOARDING",
+              "ONBOARDED",
+              "ONBOARDING_FAILED",
+              "BLOCKED",
+              "UNKNOWN"
+            ],
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.OnboardingStatus"
+              }
+            ],
+            "example": "ONBOARDED"
           },
           "parent_account": {
             "description": "Starknet address of the parent account",
@@ -11406,7 +11433,7 @@
             "example": "USDC"
           },
           "status": {
-            "description": "Status of the acc - like ACTIVE, LIQUIDATION",
+            "description": "Margin state of the account, like ACTIVE or LIQUIDATION. UNSPECIFIED means there is no margin summary yet, as for an account not yet deployed (is_deployed on GET /account/info). Not the onboarding state",
             "type": "string",
             "example": "ACTIVE"
           },
@@ -12733,6 +12760,7 @@
           "INVALID_SUBKEY",
           "SUBKEY_NOT_ACTIVATABLE",
           "SUBKEY_REVOKED",
+          "RFQ_NOT_ENABLED",
           "TOKEN_LIMIT_REACHED",
           "INVALID_TOKEN_SCOPE",
           "IP_NOT_ALLOWED",
@@ -12895,6 +12923,7 @@
           "ErrorCodeString_InvalidSubkey",
           "ErrorCodeString_SubkeyNotActivatable",
           "ErrorCodeString_SubkeyRevoked",
+          "ErrorCodeString_RfqNotEnabled",
           "ErrorCodeString_TokenLimitReached",
           "ErrorCodeString_InvalidTokenScope",
           "ErrorCodeString_IPNotAllowed",
@@ -14283,6 +14312,23 @@
           }
         }
       },
+      "responses.OnboardingStatus": {
+        "type": "string",
+        "enum": [
+          "ONBOARDING",
+          "ONBOARDED",
+          "ONBOARDING_FAILED",
+          "BLOCKED",
+          "UNKNOWN"
+        ],
+        "x-enum-varnames": [
+          "OnboardingStatusOnboarding",
+          "OnboardingStatusOnboarded",
+          "OnboardingStatusOnboardingFailed",
+          "OnboardingStatusBlocked",
+          "OnboardingStatusUnknown"
+        ]
+      },
       "responses.OptionCrossMarginParams": {
         "type": "object",
         "properties": {
@@ -14946,6 +14992,11 @@
             "type": "boolean",
             "example": true
           },
+          "calls": {
+            "description": "Pushes about the Calls the account follows.",
+            "type": "boolean",
+            "example": true
+          },
           "fills": {
             "type": "boolean",
             "example": true
@@ -15164,18 +15215,42 @@
         "type": "object",
         "properties": {
           "best_ask_price": {
+            "description": "Indicative, from the leg books; omitted when the ask side has no executable size",
             "type": "string",
             "example": "50001"
           },
           "best_ask_quantity": {
+            "description": "Strategy size the thinnest leg allows on the ask side: its depth over |ratio|, rounded down to its size increment",
             "type": "string",
             "example": "5"
           },
           "best_bid_price": {
+            "description": "Indicative, from the leg books; omitted when the bid side has no executable size",
             "type": "string",
             "example": "49999"
           },
           "best_bid_quantity": {
+            "description": "Strategy size the thinnest leg allows on the bid side: its depth over |ratio|, rounded down to its size increment",
+            "type": "string",
+            "example": "10"
+          },
+          "best_executable_ask_price": {
+            "description": "Best maker ask on the RFQ: a buy at this price or higher fills; omitted with no ask",
+            "type": "string",
+            "example": "50010"
+          },
+          "best_executable_ask_quantity": {
+            "description": "Quantity of the best maker ask",
+            "type": "string",
+            "example": "5"
+          },
+          "best_executable_bid_price": {
+            "description": "Best maker bid on the RFQ: a sell at this price or lower fills; omitted with no bid",
+            "type": "string",
+            "example": "49990"
+          },
+          "best_executable_bid_quantity": {
+            "description": "Quantity of the best maker bid",
             "type": "string",
             "example": "10"
           },
@@ -15191,6 +15266,7 @@
             }
           },
           "mark_price": {
+            "description": "Strategy mark, from the legs' marks",
             "type": "string",
             "example": "50000"
           },

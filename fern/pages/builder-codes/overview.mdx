@@ -88,7 +88,7 @@ Builder fees are part of the builder account's USDC balance, so they are withdra
 - **Other keys cannot withdraw.** Subkeys and session keys cannot sign a withdraw, and a Stark key derived from the owner wallet controls a different account.
 - **SDKs.** `@paradex/sdk` does not yet support withdrawals from EVM-owned accounts. Its `client.withdraw(token, amount, bridgeCall)` works only for accounts controlled by a Stark key, such as one opened with `Client.fromEthSigner`.
 
-{/* TODO: When @paradex/sdk supports EIP-191 signing for EVM-owned accounts, document the SDK withdraw for builders here (function, parameters and an example). */}
+{/* TODO: EIP-191 withdrawals for EVM-owned accounts are merged in the SDK and wait for the @paradex/sdk 0.12.0 release. Once it is published, update the SDKs bullet above and document the SDK withdraw for builders here (function, parameters and an example). */}
 
 ## Lifecycle at a glance
 

@@ -390,9 +390,6 @@ navigation:
                 - page: VVV-USD-PERP
                   slug: vvv-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/vvv-usd-perp.mdx
-                - page: WLFI-USD-PERP
-                  slug: wlfi-usd-perp
-                  path: ./pages/instruments-guide/futures/tier-2/wlfi-usd-perp.mdx
                 - page: XMR-USD-PERP
                   slug: xmr-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/xmr-usd-perp.mdx

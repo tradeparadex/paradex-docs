@@ -19,7 +19,20 @@ Until the account is deployed:
 - You can authenticate and call private read endpoints as usual.
 - Other Paradex accounts can transfer USDC to it. The first transfer deploys it.
 - Creating a [sub-account](/docs/accounts/sub-accounts), an isolated market account or a [VTF](/vtfs/tutorials/create-a-vault) under it fails with `400 INVALID_PARENT_ACCOUNT`. Fund the main account first.
-- Trading and withdrawals are not available.
+- Placing, modifying and batching orders, creating algo orders and changing leverage fail with `400 NOT_ONBOARDED`. Over WebSocket, `order.create`, `order.create_batch` and `order.modify` fail with error `-32602` and `NOT_ONBOARDED` in its data. Cancels still work.
+- RFQ requests fail with `400 NOT_ONBOARDED`.
+- Withdrawals are not available.
+- [Get account summary](/api/prod/account/get-account) returns zero balances with `status` `UNSPECIFIED`.
+
+### Check whether an account is deployed
+
+Read `is_deployed` and `onboarding_status` from [Get account info](/api/prod/account/get-accounts-info) (`GET /v1/account/info`). They tell an account waiting for its first deposit apart from a deployed account with no balance, which the account summary cannot.
+
+| `onboarding_status` | `is_deployed` | Meaning |
+| --- | --- | --- |
+| `ONBOARDING` | `false` | Waiting for its first deposit or transfer, or deployment is in progress |
+| `ONBOARDED` | `true` | Deployed and ready to trade |
+| `BLOCKED` | `false` | Blocked, whether or not it is deployed |
 
 Portfolio margin accounts and accounts using the legacy proxy account class are still deployed at onboarding.
 

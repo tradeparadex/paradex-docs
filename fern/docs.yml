@@ -166,6 +166,9 @@ navigation:
       - page: Trading Fees
         slug: trading-fees
         path: ./pages/trading/trading-fees.mdx
+      - page: RFQ Trading
+        slug: rfq
+        path: ./pages/trading/rfq.mdx
       - page: Retail vs Pro Orders
         slug: trader-profiles
         path: ./pages/trading/trader-profiles.mdx

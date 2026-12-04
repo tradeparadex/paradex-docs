@@ -1,0 +1,16 @@
+## v1.174.5
+
+<ChangelogTags tags={["UI", "API"]} />
+
+#### UI
+
+* The transfer review now shows the address-book name of a saved recipient.
+* The login screen now shows the correct S&P 500 icon.
+* Transfer history CSV exports now include each counterparty's address book name.
+* Signing up while new accounts are rate limited now shows an error instead of failing to log in.
+
+#### API
+
+* Orders interrupted by a server restart now return a retryable 503 instead of a 500.
+* Public API endpoints no longer offer TLS 1.2 CBC cipher suites; TLS 1.3 with post-quantum key exchange and the TLS 1.2 GCM suites stay. PrivateLink connections are unchanged.
+

@@ -9,7 +9,7 @@ Two public endpoints report the builder fees traders paid each builder. They nee
 
 Stats are computed periodically from settled fills that paid a builder fee, so they lag recent fills. Each result's `as_of` says when it was computed.
 
-Stats are computed from prod only. On testnet both endpoints return `404`.
+Each environment computes stats from its own fills, so testnet stats reflect testnet trading.
 
 ## Builder stats
 

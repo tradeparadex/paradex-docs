@@ -12,7 +12,19 @@ Paradex lists Dated Options across three expiry cycles:
 | Weekly | 1, 2, 3 weeks out | Friday |
 | Monthly | 1, 2, 3 months out | Last Friday of the month |
 
-Crypto options expire at **08:00 UTC**. TradFi options expire at **16:00 UTC**.
+Crypto options expire at **08:00 UTC**.
+
+TradFi options expire when their reference TradFi option expires, at a fixed time in New York time (ET) all year. The UTC time therefore moves by one hour when US clocks change (second Sunday of March and first Sunday of November).
+
+| Underlying | Expiry (ET) | Expiry (UTC), November to March | Expiry (UTC), March to November |
+|------------|-------------|---------------------------------|---------------------------------|
+| US500 | 16:00 | 21:00 | 20:00 |
+| US100 | 16:00 | 21:00 | 20:00 |
+| XAU | 13:30 | 18:30 | 17:30 |
+| CL | 14:30 | 19:30 | 18:30 |
+| ANT, META, MSTR, MU, NVDA, SPCX | 16:00 | 21:00 | 20:00 |
+
+On US early close days (for example, 24 December), TradFi options expire at the early close when it comes before the time above: 13:00 ET for single stocks, 13:15 ET for US500 and US100, and 13:45 ET for CL.
 
 ## Listing schedule
 

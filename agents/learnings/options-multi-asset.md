@@ -4,7 +4,7 @@
 
 Options instrument config pages live in `fern/pages/instruments-guide/dated-options/` with one `.mdx` file per asset (e.g. `btc-usd.mdx`, `eth-usd.mdx`, `hype-usd.mdx`, `sol-usd.mdx`, `zec-usd.mdx`, `us500-usd.mdx`). Each page follows the same table layout — product type, symbol format, base/quote/settlement currencies, settlement time, tick sizes, order limits, band factors.
 
-The `Settlement time` row sits right after `Settlement currency`: `08:00 UTC` for crypto underlyings (BTC, ETH, HYPE, NEAR, SOL, ZEC) and `16:00 UTC` for TradFi (CL, META, MSTR, MU, SPCX, US100, US500, XAU). This matches the expiry times in `fern/pages/dated-options/overview.mdx` and `expiries-and-listing.mdx`; add the row when creating a new options page.
+The `Settlement time` row sits right after `Settlement currency`: `08:00 UTC` for crypto underlyings (BTC, ETH, HYPE, NEAR, SOL, ZEC). TradFi underlyings expire at their reference TradFi option's expiry, fixed in ET, written as `<ET> ET (<winter UTC> UTC, <summer UTC> UTC during US daylight saving time)`: 16:00 ET for US500, US100 and single stocks (ANT, META, MSTR, MU, NVDA, SPCX), 14:30 ET for CL, 13:30 ET for XAU. The per underlying table is in `expiries-and-listing.mdx`; the source of truth is mono `pkg/market_asset/market/testdata/option_expiry_et.json` (US equities not listed there take 16:00 ET). The same time appears in each page's "Settlement price" bullet. Add the row and a line in that table when creating a new TradFi options page.
 
 Sidebar entries for options are under `- section: Options` inside the Instruments Guide in `fern/docs.yml`.
 
@@ -55,7 +55,7 @@ When adding a new options underlying, update all four locations: instrument conf
 
 ## NVDA specifics (fifth single-stock dated option)
 
-- NVDA (`nvda-usd.mdx`, added 2026-11-13) copies `meta-usd.mdx`: generic single-stock source table (9.7 open / 4.7 closing), equities 24/5 session, 16:00 UTC settlement. All seven external sources verified for NVDA on 2026-11-13 (Pyth Hermes, Stork, Binance/Bybit `NVDAUSDT`, OKX `NVDA-USDT-SWAP`, Hyperliquid `xyz:NVDA`, Lighter). NVDA trades around $167.
+- NVDA (`nvda-usd.mdx`, added 2026-11-13) copies `meta-usd.mdx`: generic single-stock source table (9.7 open / 4.7 closing), equities 24/5 session, 16:00 ET settlement. All seven external sources verified for NVDA on 2026-11-13 (Pyth Hermes, Stork, Binance/Bybit `NVDAUSDT`, OKX `NVDA-USDT-SWAP`, Hyperliquid `xyz:NVDA`, Lighter). NVDA trades around $167.
 - NVDA values: 0.001 USD tick, 1 NVDA size increment, 20 USD min order, 2,000 max order, 20,000 position limit, 150 open orders, 50% spot/IV bands. Cross margin 50/35/25% (same as META/SPCX). Min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%. SCAN spot shocks ±33/24.75/16.5/8.25% (a 1.1x scale of the HYPE/META ladder), vol +64%/-35.2%, tails 25/50/33/16.5/4.13/1.83/1.03/0.66%.
 - The listing SQL had `strike_steps = '{}'` (the market uses `delta_strikes` and an eSSVI publisher with autolist), so NVDA has **no strike step tab** in `expiries-and-listing.mdx` yet. Add it once the team confirms the values.
 - NVDA wasn't on the live `portfolio-margin-config` endpoint at writing, so its SCAN tab comes from the SQL; re-check after launch.
@@ -86,4 +86,4 @@ When adding a new options underlying, update all four locations: instrument conf
 
 ## Last updated
 
-2026-11-24
+2026-12-04

@@ -39,7 +39,7 @@ RFQs on Paradex are powered by [Paradigm](https://www.paradigm.co/), an institut
 4. **Execute.** Execute at your limit price. The execution is Fill or Kill: it fills in full against a quote at your price or better, or not at all.
 5. **Settle.** The filled structure settles on Paradex as a single block trade, and the resulting positions appear in your account.
 
-An RFQ stays open until you cancel it. Committing an RFQ to one direction holds less collateral than a two way RFQ, because only that direction is covered. An account can hold only one two way RFQ open at a time.
+An RFQ stays open until it fills or you cancel it, or until it has had no activity for 5 minutes, when it expires. An expired RFQ closes with reason `EXPIRED`; create a new one to keep trading the structure. Committing an RFQ to one direction holds less collateral than a two way RFQ, because only that direction is covered. An account can hold only one two way RFQ open at a time.
 
 ## Trade RFQs as a taker
 
@@ -49,7 +49,7 @@ Open the RFQ builder from the options page, or from a position or strategy, to c
 
 ### With the API
 
-1. Call [Enable RFQ access](/api/prod/rfqs/rfq-enable) once with a token from your main account. RFQ trading can only be enabled from the main account. Until it is enabled, creating, executing and listing RFQs and reading RFQ market data return `403 RFQ_NOT_ENABLED`.
+1. Call [Enable RFQ access](/api/prod/rfqs/rfq-enable) once with a token from your main account. RFQ trading can only be enabled from the main account, with its main key. A subkey or session token cannot enable it. Until it is enabled, creating, executing and listing RFQs and reading RFQ market data return `403 RFQ_NOT_ENABLED`.
 2. Check which markets can be quoted with [List markets available for RFQ](/api/prod/rfqs/rfq-markets), and whether the venue is accepting requests with [Get RFQ venue state](/api/prod/rfqs/rfq-platform-state).
 3. Subscribe to the private `rfq` [WebSocket channel](/ws/general-information/subscription-channels). [Create RFQ](/api/prod/rfqs/rfq-create) and [Execute RFQ](/api/prod/rfqs/rfq-execute) are asynchronous, and their results arrive on this channel.
 4. Read the best maker quotes with [Get RFQ market data](/api/prod/rfqs/rfq-bbo), then execute at one of them. See [Read RFQ market data](#read-rfq-market-data).

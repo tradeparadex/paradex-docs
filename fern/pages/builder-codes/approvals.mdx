@@ -220,7 +220,7 @@ Revokes the account's approval of the builder, on the account and on its sub-acc
 
 A revoke takes effect for new orders within a few seconds. Orders that name the builder are then refused with `BUILDER_NOT_APPROVED`. A revoked approval stays revoked: only a grant or standalone approval signed after the revoke can approve the builder again.
 
-Revoking a session does not revoke the builder approval its grant carried, and revoking the approval does not end the session. An approval signed with `expiresAt` `0` still ends at the session's original expiry.
+Revoking a session does not revoke the builder approval its grant carried. Revoking the approval ends the account's sessions whose grants approve that builder, and cancels their resting orders and the open RFQs they created. An approval signed with `expiresAt` `0` still ends at the session's original expiry.
 
 ### Listing and revoking from a builder's app
 

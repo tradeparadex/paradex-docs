@@ -73,7 +73,7 @@ An EVM owned account can instead approve a builder, a front end that may add its
 - `expiresAt` is `0` for the approval to expire when the session would, or a future time no later than the grant's `expiresAt`.
 - The grant cannot list `trade:block` or `account:settings`.
 - The approval is recorded on every account the grant covers, and outlives the session: revoking the session does not revoke it.
-- A session whose grant approves a builder cannot create or execute RFQs: those requests return `403` `REQUEST_NOT_ALLOWED`. Builder fees are not offered on RFQ executions.
+- A session whose grant approves a builder can create and execute RFQs only when the grant caps nothing and Paradex has enabled RFQs for the builder. Otherwise those requests return `403` `REQUEST_NOT_ALLOWED`. See [RFQs through a builder session](/api/builder-codes/orders#rfqs-through-a-builder-session).
 
 ### Subaccounts
 

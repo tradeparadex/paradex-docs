@@ -86,9 +86,34 @@ Builder fees are part of the builder account's USDC balance, so they are withdra
 
 - **The EVM owner signs.** A builder account opened with `POST /v2/onboarding` or a session grant is EVM-owned, and its withdraw transaction must be signed by that wallet with EIP-191 (`personal_sign`). The Paradex app does this today: connect the owner wallet and withdraw.
 - **Other keys cannot withdraw.** Subkeys and session keys cannot sign a withdraw, and a Stark key derived from the owner wallet controls a different account.
-- **SDKs.** `@paradex/sdk` does not yet support withdrawals from EVM-owned accounts. Its `client.withdraw(token, amount, bridgeCall)` works only for accounts controlled by a Stark key, such as one opened with `Client.fromEthSigner`.
+- **TypeScript SDK.** `@paradex/sdk` 0.12.1 and later withdraw from an EVM-owned account with `Client.fromEvmOwner`, which asks the owner wallet for one `personal_sign` per withdrawal. Do not use `Client.fromEthSigner` for these accounts: it derives a Stark key for a different account.
 
-{/* TODO: EIP-191 withdrawals for EVM-owned accounts are merged in the SDK and wait for the @paradex/sdk 0.12.0 release. Once it is published, update the SDKs bullet above and document the SDK withdraw for builders here (function, parameters and an example). */}
+```typescript
+import * as Paradex from '@paradex/sdk';
+
+const config = await Paradex.Config.fetch('prod');
+
+// An EIP-1193 provider (window.ethereum or an embedded wallet's provider),
+// or EvmOwnerSigner.fromEthers / EvmOwnerSigner.fromViem.
+const signer = Paradex.EvmOwnerSigner.fromEip1193({ provider, address });
+const client = await Paradex.Client.fromEvmOwner({ config, signer });
+
+// Bridge the amount that arrives after socialized loss to the owner on Ethereum.
+const amount = '100';
+const receivable = await client.getReceivableAmount('USDC', amount);
+const bridgeCall = Paradex.Bridge.starkgateWithdrawCall({
+  config,
+  token: 'USDC',
+  l1Recipient: await signer.getAddress(),
+  amountChain: receivable.receivableAmountChain,
+});
+
+// The Paraclear withdraw and the bridge call run in one transaction.
+const { hash } = await client.withdraw('USDC', amount, bridgeCall);
+await client.waitForTransaction(hash);
+```
+
+`client.withdraw` works on a Paraclear balance only, so read the available amount from `GET /v1/balance` with the account's JWT first.
 
 ## Lifecycle at a glance
 

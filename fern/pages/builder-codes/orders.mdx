@@ -93,7 +93,7 @@ Because the primary type differs, an `Order` signature is never valid for an ord
 
 ## SDK examples
 
-The [Python SDK](https://tradeparadex.github.io/paradex-py/) (`paradex-py`) and the TypeScript SDK (`@paradex/sdk`) support builders from `paradex-py` 0.11.0 and `@paradex/sdk` 0.11.0. Both sign the order as `BuilderOrder` when a builder is set. Set both builder fields or neither.
+The [Python SDK](https://tradeparadex.github.io/paradex-py/) (`paradex-py`) and the TypeScript SDK (`@paradex/sdk`) support builders from `paradex-py` 0.11.0 and `@paradex/sdk` 0.11.0. Use `@paradex/sdk` 0.12.1 or later to [withdraw builder fees](/api/builder-codes/overview#withdrawing-builder-fees). Both sign the order as `BuilderOrder` when a builder is set. Set both builder fields or neither.
 
 <CodeBlocks>
 ```python Python
@@ -162,6 +162,20 @@ A session whose grant approves a builder can create and execute RFQs when all of
 - The account owner has enabled RFQ once with the main key. A session cannot do this itself. See [Scopes](/api/session-keys/scopes).
 
 Otherwise RFQ create, execute and drafts return `403` `REQUEST_NOT_ALLOWED`. The session's executes may name only its grant's builder. Revoking the account's approval of the builder also ends the sessions whose grants approve it, and cancels their resting orders and the open RFQs they created.
+
+With `@paradex/sdk` 0.12.1 or later, a builder app asks for the scope when it opens the session, and the owner enables RFQ once:
+
+```typescript
+// `trade` is required; add `trade:rfq` for RFQs.
+const session =
+  (await app.restoreSession({ scopes: ['trade:rfq'] })) ??
+  (await app.openSession({ scopes: ['trade', 'trade:rfq'] }));
+
+// Owner only: signs in with the owner wallet. Safe to call again on an enabled account.
+await app.enableRfq();
+```
+
+`app.openSession()` without `scopes` grants `trade` only. `app.enableRfq()` needs the owner's Sign-In with Ethereum login, the same as [listing and revoking approvals](/api/builder-codes/approvals#listing-and-revoking-from-a-builders-app): with a browser wallet such as MetaMask it throws `OWNER_LOGIN_NEEDS_PARADEX_APP`, so send the user to the Paradex app to enable RFQ instead. A session cannot enable RFQ.
 
 <Note>
 Coming: sessions whose grants set limits will be able to use RFQs, with those limits applied to RFQ executions, starting with covered sells. Until then, such sessions are refused.

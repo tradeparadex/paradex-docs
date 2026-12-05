@@ -1,0 +1,114 @@
+---
+title: NET options configuration
+---
+
+The reference configuration for the NET Dated Options contract:
+
+| Parameter | Value |
+|-----------|-------|
+| Product type | Dated European Option |
+| Symbol format | NET-USD-{Expiry}-{Strike}-{Type} |
+| Base currency | NET |
+| Quote currency | USD |
+| Settlement currency | USDC |
+| Settlement time | 16:00 ET (21:00 UTC, 20:00 UTC during US daylight saving time) |
+| Price tick size | 0.01 USD |
+| Order size increment | 0.1 NET |
+| Minimum order value | 20 USD |
+| Maximum order size | 1,000 NET |
+| Maximum open orders | 150 |
+| Position limit | 10,000 NET |
+| Spot band factor | 50% |
+| IV band factor | 50% |
+
+## Index and settlement price
+
+NET options are priced off the **Paradex NET Spot Oracle Price**, the same index used by the [NET-USD-PERP](/trading/instruments-guide/futures/trad-fi/net-usd-perp) perpetual, and settle at the **30-minute TWAP** of that price ending at expiry. The Spot Oracle Price is computed as a weighted median of the sources below. Each source has a score; its weight is that score divided by the total score of the sources available at the time, so weights differ between market open and closing hours.
+
+| Source | Description | Score | Availability |
+|--------|-------------|:-----:|:------------:|
+| Block Scholes | Block Scholes NET spot index | 1 | 24/7 |
+| Binance | [Binance NET index price](https://www.binance.com/en/futures/NETUSDT) | 1 | 24/7 |
+| Hyperliquid | [Hyperliquid NET index price](https://app.hyperliquid.xyz/trade/xyz:NET) | 1 | 24/7 |
+| OKX | [OKX NET index price](https://www.okx.com/trade-swap/net-usdt-swap) | 1 | 24/7 |
+| Lighter | [Lighter NET index price](https://app.lighter.xyz/trade/NET) | 0.7 | 24/7 |
+| Closing Price | Paradex NET spot price at the market closing timestamp | 0.5 | Closing hours |
+| Internal Price | EMA of the Paradex NET-USD-PERP mark price with a 1-hour half-life, initialised at the Closing Price | 0.5 | Closing hours |
+
+<Tabs>
+  <Tab title="Open hours">
+    | Source | Score | Weight |
+    |--------|:-----:|:------:|
+    | Block Scholes | 1 | 21.28% |
+    | Binance | 1 | 21.28% |
+    | Hyperliquid | 1 | 21.28% |
+    | OKX | 1 | 21.28% |
+    | Lighter | 0.7 | 14.89% |
+    | **Total** | **4.7** | **100%** |
+  </Tab>
+  <Tab title="Closing hours">
+    | Source | Score | Weight |
+    |--------|:-----:|:------:|
+    | Block Scholes | 1 | 17.54% |
+    | Binance | 1 | 17.54% |
+    | Hyperliquid | 1 | 17.54% |
+    | OKX | 1 | 17.54% |
+    | Lighter | 0.7 | 12.28% |
+    | Closing Price | 0.5 | 8.77% |
+    | Internal Price | 0.5 | 8.77% |
+    | **Total** | **5.7** | **100%** |
+  </Tab>
+</Tabs>
+
+### Market hours
+
+NET options follow the equities session: open 24/5 from Sunday 8:00 PM ET to Friday 8:00 PM ET, including pre-market, regular, post-market and overnight sessions. Weekends are closing hours.
+
+### Example
+
+To find the Spot Oracle Price, sort the source prices from lowest to highest and add up their scores in that order. The Spot Oracle Price is the first price at which the running total goes above half of the total score. If the running total lands exactly on half, the price is the average of that source's price and the next one. A source with no fresh price is left out, and the total is recomputed from the sources that remain.
+
+The prices below are illustrative.
+
+<Tabs>
+  <Tab title="Open hours">
+    Total score is 4.7, so half is 2.35.
+
+    | Source | Price | Score | Cumulative score |
+    |--------|------:|:-----:|:----------------:|
+    | Lighter | 360.90 | 0.7 | 0.7 |
+    | OKX | 361.00 | 1 | 1.7 |
+    | **Hyperliquid** | 361.10 | 1 | 2.7 ← first above half |
+    | Binance | 361.20 | 1 | 3.7 |
+    | Block Scholes | 361.30 | 1 | 4.7 |
+
+    The NET Spot Oracle Price is **361.10** (Hyperliquid).
+  </Tab>
+  <Tab title="Closing hours">
+    Total score is 5.7, so half is 2.85.
+
+    | Source | Price | Score | Cumulative score |
+    |--------|------:|:-----:|:----------------:|
+    | Closing Price | 360.40 | 0.5 | 0.5 |
+    | Internal Price | 360.50 | 0.5 | 1 |
+    | Lighter | 360.60 | 0.7 | 1.7 |
+    | Binance | 360.70 | 1 | 2.7 |
+    | **Hyperliquid** | 360.80 | 1 | 3.7 ← first above half |
+    | Block Scholes | 360.90 | 1 | 4.7 |
+    | OKX | 361.00 | 1 | 5.7 |
+
+    The NET Spot Oracle Price is **360.80** (Hyperliquid).
+  </Tab>
+</Tabs>
+
+### Mark and settlement price
+
+- **Mark price**: the Spot Oracle Price is the spot input $S$ to the synthetic forward used by the [Black-76 mark price](/trading/dated-options/mark-price).
+- **Settlement price**: options settle at 16:00 ET (21:00 UTC, 20:00 UTC during US daylight saving time) on the expiry date using a [30-minute TWAP](/trading/dated-options#settlement) of the Spot Oracle Price ending at expiry.
+
+See [TradFi Price Oracle](/trading/tradfi-markets) for the methodology across all TradFi markets.
+
+## Margin Configuration
+
+- [Cross Margin Requirements](/trading/dated-options/margin-requirements) — cross-margin IMR/MMR parameters for trading options
+- [Portfolio Margin](/risk/portfolio-margin) — portfolio-level risk evaluation for reduced margin on hedged portfolios

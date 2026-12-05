@@ -438,6 +438,9 @@ navigation:
                 - page: MU-USD-PERP
                   slug: mu-usd-perp
                   path: ./pages/instruments-guide/futures/tradfi/mu-usd-perp.mdx
+                - page: NET-USD-PERP
+                  slug: net-usd-perp
+                  path: ./pages/instruments-guide/futures/tradfi/net-usd-perp.mdx
                 - page: NG-USD-PERP
                   slug: ng-usd-perp
                   path: ./pages/instruments-guide/futures/tradfi/ng-usd-perp.mdx
@@ -517,6 +520,9 @@ navigation:
             - page: ANT Options
               slug: ant-options
               path: ./pages/instruments-guide/dated-options/ant-usd.mdx
+            - page: NET Options
+              slug: net-options
+              path: ./pages/instruments-guide/dated-options/net-usd.mdx
             - page: US500 Options
               slug: us500-options
               path: ./pages/instruments-guide/dated-options/us500-usd.mdx

@@ -4,7 +4,7 @@
 
 Options instrument config pages live in `fern/pages/instruments-guide/dated-options/` with one `.mdx` file per asset (e.g. `btc-usd.mdx`, `eth-usd.mdx`, `hype-usd.mdx`, `sol-usd.mdx`, `zec-usd.mdx`, `us500-usd.mdx`). Each page follows the same table layout — product type, symbol format, base/quote/settlement currencies, settlement time, tick sizes, order limits, band factors.
 
-The `Settlement time` row sits right after `Settlement currency`: `08:00 UTC` for crypto underlyings (BTC, ETH, HYPE, NEAR, SOL, ZEC) and `16:00 UTC` for TradFi (CL, META, MSTR, MU, SPCX, US100, US500, XAU). This matches the expiry times in `fern/pages/dated-options/overview.mdx` and `expiries-and-listing.mdx`; add the row when creating a new options page.
+The `Settlement time` row sits right after `Settlement currency`: `08:00 UTC` for crypto underlyings (BTC, ETH, HYPE, NEAR, SOL, ZEC). TradFi underlyings expire at their reference TradFi option's expiry, fixed in ET, written as `<ET> ET (<winter UTC> UTC, <summer UTC> UTC during US daylight saving time)`: 16:00 ET for US500, US100 and single stocks (ANT, META, MSTR, MU, NET, NVDA, SPCX), 14:30 ET for CL, 13:30 ET for XAU. The per underlying table is in `expiries-and-listing.mdx`; the source of truth is mono `pkg/market_asset/market/testdata/option_expiry_et.json` (US equities not listed there take 16:00 ET). The same time appears in each page's "Settlement price" bullet. Add the row and a line in that table when creating a new TradFi options page.
 
 Sidebar entries for options are under `- section: Options` inside the Instruments Guide in `fern/docs.yml`.
 
@@ -55,7 +55,7 @@ When adding a new options underlying, update all four locations: instrument conf
 
 ## NVDA specifics (fifth single-stock dated option)
 
-- NVDA (`nvda-usd.mdx`, added 2026-11-13) copies `meta-usd.mdx`: generic single-stock source table (9.7 open / 4.7 closing), equities 24/5 session, 16:00 UTC settlement. All seven external sources verified for NVDA on 2026-11-13 (Pyth Hermes, Stork, Binance/Bybit `NVDAUSDT`, OKX `NVDA-USDT-SWAP`, Hyperliquid `xyz:NVDA`, Lighter). NVDA trades around $167.
+- NVDA (`nvda-usd.mdx`, added 2026-11-13) copies `meta-usd.mdx`: generic single-stock source table (9.7 open / 4.7 closing), equities 24/5 session, 16:00 ET settlement. All seven external sources verified for NVDA on 2026-11-13 (Pyth Hermes, Stork, Binance/Bybit `NVDAUSDT`, OKX `NVDA-USDT-SWAP`, Hyperliquid `xyz:NVDA`, Lighter). NVDA trades around $167.
 - NVDA values: 0.001 USD tick, 1 NVDA size increment, 20 USD min order, 2,000 max order, 20,000 position limit, 150 open orders, 50% spot/IV bands. Cross margin 50/35/25% (same as META/SPCX). Min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%. SCAN spot shocks ±33/24.75/16.5/8.25% (a 1.1x scale of the HYPE/META ladder), vol +64%/-35.2%, tails 25/50/33/16.5/4.13/1.83/1.03/0.66%.
 - The listing SQL had `strike_steps = '{}'` (the market uses `delta_strikes` and an eSSVI publisher with autolist), so NVDA has **no strike step tab** in `expiries-and-listing.mdx` yet. Add it once the team confirms the values.
 - NVDA wasn't on the live `portfolio-margin-config` endpoint at writing, so its SCAN tab comes from the SQL; re-check after launch.
@@ -66,6 +66,12 @@ When adding a new options underlying, update all four locations: instrument conf
 - ANT (Anthropic, `ant-usd.mdx`, added 2026-11-24) copies `nvda-usd.mdx` with **OKX dropped**: OKX has no `ANT-USDT-SWAP`. Pyth (`Equity.US.ANT/USD`), Stork, Binance/Bybit `ANTUSDT`, Hyperliquid `xyz:ANT` and Lighter all list it. Totals are therefore **8.7 open / 3.7 closing**, not the generic 9.7 / 4.7. ANT trades around $85.6. The ANT perp page already existed.
 - Values: 0.001 USD tick, 1 ANT increment, 20 USD min order, 5,000 max order, 50,000 position limit, 150 open orders, 50% bands. Cross margin 50/35/25% (IMR), min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%. SCAN uses the NEAR ladder (±32/24/16/8%, tails 24.24/48.48/32/16/4/1.78/1/0.64%); ANT was already on the live endpoint and matched the SQL.
 - The SQL had `strike_steps = '{}'` and the user said to skip strikes, so ANT has no strike step tab in `expiries-and-listing.mdx`.
+
+## NET specifics (seventh single-stock dated option)
+
+- NET (Cloudflare, `net-usd.mdx`, added 2026-12-04) copies `nvda-usd.mdx` with **Stork dropped**: Stork has no NET feed (the user confirmed; its `/assets/` pages return 200 for any symbol, so that URL check proves nothing). Sources: Block Scholes, Binance, Hyperliquid, OKX, Lighter, plus Closing/Internal Price in closing hours. Totals **4.7 open / 5.7 closing**. Pyth, Binance, Bybit, OKX, Hyperliquid and Lighter list NET; the Pyth Hermes `query=NET` also returns ANET (Arista) first, so match on `display_symbol` exactly. NET trades around $361.
+- Values: 0.01 USD tick, 0.1 NET increment, 20 USD min order, 1,000 max order, 10,000 position limit, 150 open orders, 50% bands. Cross margin 55/40/27.5% (same as MSTR). Min-delta 0.5% / 0.25%, `MIN_VOL_SHOCK_UP` 90%. SCAN spot shocks ±39/29.25/19.5/9.75%, vol +96%/-52.8%, tails 29.55/59.09/39/19.5/4.88/2.17/1.22/0.78%. NET was already on the live endpoint and matched the SQL.
+- `strike_steps = '{}'` again, so no strike step tab in `expiries-and-listing.mdx`.
 
 ## NEAR specifics (crypto dated option)
 
@@ -81,9 +87,9 @@ When adding a new options underlying, update all four locations: instrument conf
 - SOL uses the same strike step sizes and SCAN vol shocks as HYPE, but its own spot shocks, tail weights, and cross-margin fractions (Long ITM 25%, Short ITM 18%, Short OTM 12%).
 - The Mark Price reference-exchange table (`fern/pages/dated-options/mark-price.mdx`) only lists BTC, ETH, and HYPE; SOL and US500 are not listed there.
 - The Portfolio Margin `Parameters` section at the bottom of `portfolio-margin.mdx` contains constants that are mostly shared across assets; `MIN_VOL_SHOCK_UP` and `HEDGED_MARGIN_FACTOR` are the exceptions (HYPE/SOL = 60% / 1.5% vs BTC/ETH/US500 = 40% / 1%).
-- Min-delta coefficients (Unhedged / Hedged Margin Factor) as of 2026-10-02: BTC, ETH, US500, US100, XAU 0.2% / 0.1%; HYPE, NEAR, SOL, META, SPCX 0.3% / 0.15%; ZEC, CL, MSTR 0.5% / 0.25%; MU 5% / 2.5%. Raw config values convert ×100 (`0.002` → 0.2%). When changing them, also recompute the BTC example calculation below the table.
+- Min-delta coefficients (Unhedged / Hedged Margin Factor) as of 2026-10-02: BTC, ETH, US500, US100, XAU 0.2% / 0.1%; HYPE, NEAR, SOL, META, SPCX 0.3% / 0.15%; ZEC, CL, MSTR, NET 0.5% / 0.25%; MU 5% / 2.5%. Raw config values convert ×100 (`0.002` → 0.2%). When changing them, also recompute the BTC example calculation below the table.
 - ZEC options are present on `main` as of 2026-09-22 (instrument page, sidebar entry, margin requirements tab, portfolio margin SCAN tab and min-delta row) even though an earlier note recorded their removal. Check the live files rather than trusting this file for ZEC status.
 
 ## Last updated
 
-2026-11-24
+2026-12-04

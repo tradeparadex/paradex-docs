@@ -318,15 +318,9 @@ navigation:
                 - page: HYPER-USD-PERP
                   slug: hyper-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/hyper-usd-perp.mdx
-                - page: JTO-USD-PERP
-                  slug: jto-usd-perp
-                  path: ./pages/instruments-guide/futures/tier-2/jto-usd-perp.mdx
                 - page: JUP-USD-PERP
                   slug: jup-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/jup-usd-perp.mdx
-                - page: KAITO-USD-PERP
-                  slug: kaito-usd-perp
-                  path: ./pages/instruments-guide/futures/tier-2/kaito-usd-perp.mdx
                 - page: kPEPE-USD-PERP
                   slug: kpepe-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/kpepe-usd-perp.mdx
@@ -393,9 +387,6 @@ navigation:
                 - page: XMR-USD-PERP
                   slug: xmr-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/xmr-usd-perp.mdx
-                - page: XPL-USD-PERP
-                  slug: xpl-usd-perp
-                  path: ./pages/instruments-guide/futures/tier-2/xpl-usd-perp.mdx
                 - page: XRP-USD-PERP
                   slug: xrp-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/xrp-usd-perp.mdx

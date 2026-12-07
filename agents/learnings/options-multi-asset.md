@@ -81,15 +81,22 @@ When adding a new options underlying, update all four locations: instrument conf
 
 - The strike step tabs on `expiries-and-listing.mdx` were missing XAU until 2026-10-19 (it was the only live underlying without one). Source is the `strike_steps` JSON from `dated_option_market`: keys `1day`/`1week`/`1month`/`3month` map to the table rows 8h–7d / 7d–1m / 1m–3m / > 3 months. XAU: $10/$10/$20, $20/$20/$50, $20/$50/$100, $50/$100/$200 (ATM/Outer/Wings). When adding an underlying, check this page has its tab.
 
+## STRK specifics (crypto dated option)
+
+- STRK (`strk-usd.mdx`, added 2026-12-07) copies the short crypto template (`sol-usd.mdx`): contract table plus margin links. It sits between SOL and ZEC on every per-asset page and in `fern/docs.yml`. The STRK perp page already existed.
+- Values: 0.00001 USD tick, 10 STRK increment, 20 USD min order, 5,000,000 max order, 50,000,000 position limit, 150 open orders, 50% bands. Cross margin 50/35/25% (IMR), same as NEAR. Min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%. SCAN uses the HYPE/META ladder (±35/26.25/17.5/8.75%, vol +64%/-35.2%, tails 26.52/53.03/35/17.5/4.38/1.94/1.09/0.7%). STRK was already on the live endpoint and matched the SQL.
+- `strike_steps = '{}'` again, so no strike step tab in `expiries-and-listing.mdx`.
+- The `fern` CLI wasn't on PATH in this environment, so `fern check` was not run; `vale` passed on the new page.
+
 ## Gotchas
 
 - Portfolio Margin SCAN scenarios (spot shocks, vol shocks, tail weights) are sourced from the live endpoint `https://api.prod.paradex.trade/v1/system/portfolio-margin-config`. Each asset has its own spot-shock ladder and tail weights (e.g. BTC/US500 ±14/10.5/7/3.5%, ETH ±16/12/8/4%, SOL ±24/18/12/6%, HYPE/META ±28/21/14/7%); do not assume two assets match. Regenerate every tab from the JSON when updating. As of 2026-10-07 the endpoint returns BTC, CL, ETH, HYPE, META, MSTR, MU, NEAR, SOL, SPCX, US100, US500, XAU and ZEC.
 - SOL uses the same strike step sizes and SCAN vol shocks as HYPE, but its own spot shocks, tail weights, and cross-margin fractions (Long ITM 25%, Short ITM 18%, Short OTM 12%).
 - The Mark Price reference-exchange table (`fern/pages/dated-options/mark-price.mdx`) only lists BTC, ETH, and HYPE; SOL and US500 are not listed there.
 - The Portfolio Margin `Parameters` section at the bottom of `portfolio-margin.mdx` contains constants that are mostly shared across assets; `MIN_VOL_SHOCK_UP` and `HEDGED_MARGIN_FACTOR` are the exceptions (HYPE/SOL = 60% / 1.5% vs BTC/ETH/US500 = 40% / 1%).
-- Min-delta coefficients (Unhedged / Hedged Margin Factor) as of 2026-10-02: BTC, ETH, US500, US100, XAU 0.2% / 0.1%; HYPE, NEAR, SOL, META, SPCX 0.3% / 0.15%; ZEC, CL, MSTR, NET 0.5% / 0.25%; MU 5% / 2.5%. Raw config values convert ×100 (`0.002` → 0.2%). When changing them, also recompute the BTC example calculation below the table.
+- Min-delta coefficients (Unhedged / Hedged Margin Factor) as of 2026-10-02: BTC, ETH, US500, US100, XAU 0.2% / 0.1%; HYPE, NEAR, SOL, STRK, META, SPCX 0.3% / 0.15%; ZEC, CL, MSTR, NET 0.5% / 0.25%; MU 5% / 2.5%. Raw config values convert ×100 (`0.002` → 0.2%). When changing them, also recompute the BTC example calculation below the table.
 - ZEC options are present on `main` as of 2026-09-22 (instrument page, sidebar entry, margin requirements tab, portfolio margin SCAN tab and min-delta row) even though an earlier note recorded their removal. Check the live files rather than trusting this file for ZEC status.
 
 ## Last updated
 
-2026-12-04
+2026-12-07

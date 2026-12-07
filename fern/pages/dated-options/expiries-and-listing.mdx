@@ -55,10 +55,6 @@ Strikes are grouped into zones by call delta, and each zone lists a fixed number
 | Wings | 0.10 to 0.20 and 0.80 to 0.90 | 3 on each side |
 | Tail | Beyond 0.10 and 0.90 | 1 on each side |
 
-An expiry therefore covers deltas from **0.10 to 0.90**, plus one strike beyond each end, whatever the price or volatility of the underlying.
+Every expiry gets a similar chain covering deltas from **0.10 to 0.90**, whatever the price or volatility of the underlying. Strike spacing in each zone follows from the zone's width, and listed strikes are never removed.
 
-The step between strikes in each zone is the width of the zone divided by its strike count, rounded to 1, 2 or 5 times a power of ten. The Outer and Wings steps are multiples of the ATM step, and the ATM step is never smaller than 1.5% of spot times ATM implied volatility.
-
-Steps are set when an expiry is first listed and kept for its life, so later runs only add strikes at the edges of the chain as the underlying moves. Steps are recalculated only if the market moves so far that the ideal ATM step is more than 2.5 times larger or smaller than the current one. Listed strikes are never removed.
-
-The listing process runs **every hour**, on the hour.
+The listing process runs **every hour**.

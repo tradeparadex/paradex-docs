@@ -150,7 +150,7 @@ An execute naming a builder is accepted only if all of the following hold:
 - An execute sent through a session names the builder that session's grant approves.
 - `builder_fee_rate` is at or below the [cap](/api/builder-codes/overview#fee-rates-and-caps) of every leg's market kind.
 
-The first four are checked when the execute is sent, with the codes in [Errors](#errors). The cap is checked when the execute is processed: an execute over a leg's cap is refused, and the result on the private `rfq` WebSocket channel says why. See [RFQ Trading](/docs/trading/rfq) for the rest of the RFQ flow.
+The first four are checked when the execute is sent, with the codes in [Errors](#errors). The cap is checked when the execute is processed: an execute over a leg's cap is refused, and the result on the private `rfq` WebSocket channel says why. See [RFQ Trading](/trading/rfq) for the rest of the RFQ flow.
 
 ### RFQs through a builder session
 

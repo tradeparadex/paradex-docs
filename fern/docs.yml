@@ -493,6 +493,9 @@ navigation:
             - page: SOL Options
               slug: sol-options
               path: ./pages/instruments-guide/dated-options/sol-usd.mdx
+            - page: STRK Options
+              slug: strk-options
+              path: ./pages/instruments-guide/dated-options/strk-usd.mdx
             - page: ZEC Options
               slug: zec-options
               path: ./pages/instruments-guide/dated-options/zec-usd.mdx

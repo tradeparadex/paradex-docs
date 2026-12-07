@@ -41,7 +41,7 @@ $$
 where:
 - **DTE Floor** = 1
 - **Vega Power** = 0.30 (30%) if DTE < 30, or 0.13 (13%) if DTE ≥ 30
-- **Min Vol Shock Up** — floor applied to the upside vol shock: 40% for BTC/ETH/US500/US100/XAU, 60% for HYPE/NEAR/SOL/META/SPCX/NVDA/ANT, 90% for ZEC/CL/MU/MSTR/NET
+- **Min Vol Shock Up** — floor applied to the upside vol shock: 40% for BTC/ETH/US500/US100/XAU, 60% for HYPE/NEAR/SOL/STRK/META/SPCX/NVDA/ANT, 90% for ZEC/CL/MU/MSTR/NET
 
 DTE Floor and Vega Power are common across all assets; Min Vol Shock Up differs per asset as shown above.
 
@@ -198,6 +198,36 @@ Spot shocks, vol shocks, and tail weights differ per asset. The 24-scenario stru
 | 22 | +300% | +64% | 1.33% |
 | 23 | +400% | +64% | 0.75% |
 | 24 | +500% | +64% | 0.48% |
+
+  </Tab>
+  <Tab title="STRK">
+
+| Scenario | Spot shock | Vol shock | Weight |
+|:--------:|:----------:|:---------:|:------:|
+| 1 | +35% | +64% | 100% |
+| 2 | +26.25% | +64% | 100% |
+| 3 | +26.25% | -35.2% | 100% |
+| 4 | +17.5% | +64% | 100% |
+| 5 | +17.5% | -35.2% | 100% |
+| 6 | +8.75% | +64% | 100% |
+| 7 | +8.75% | -35.2% | 100% |
+| 8 | 0% | +64% | 100% |
+| 9 | 0% | -35.2% | 100% |
+| 10 | -8.75% | +64% | 100% |
+| 11 | -8.75% | -35.2% | 100% |
+| 12 | -17.5% | +64% | 100% |
+| 13 | -17.5% | -35.2% | 100% |
+| 14 | -26.25% | +64% | 100% |
+| 15 | -26.25% | -35.2% | 100% |
+| 16 | -35% | +64% | 100% |
+| 17 | -66% | +64% | 26.52% |
+| 18 | -33% | +64% | 53.03% |
+| 19 | +50% | +64% | 35% |
+| 20 | +100% | +64% | 17.5% |
+| 21 | +200% | +64% | 4.38% |
+| 22 | +300% | +64% | 1.94% |
+| 23 | +400% | +64% | 1.09% |
+| 24 | +500% | +64% | 0.7% |
 
   </Tab>
   <Tab title="ZEC">
@@ -585,6 +615,7 @@ $$
 | HYPE  | 0.3%                   | 0.15%                |
 | NEAR  | 0.3%                   | 0.15%                |
 | SOL   | 0.3%                   | 0.15%                |
+| STRK  | 0.3%                   | 0.15%                |
 | ZEC   | 0.5%                   | 0.25%                |
 | US500 | 0.2%                   | 0.1%                 |
 | US100 | 0.2%                   | 0.1%                 |

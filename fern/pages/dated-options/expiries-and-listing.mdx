@@ -46,140 +46,21 @@ New contracts are listed automatically on the following schedule:
 
 ## Strike listing
 
-Strikes are dynamically classified based on call delta:
+Strikes are grouped into zones by call delta, and each zone lists a fixed number of strikes:
 
-| Moneyness | Call delta range |
-|-----------|----------------|
-| ATM | 0.40 - 0.60 |
-| Outer | 0.20 - 0.40 and 0.60 - 0.80 |
-| Wings | < 0.20 or > 0.80 |
+| Zone | Call delta range | Strikes listed |
+|------|------------------|----------------|
+| ATM | 0.40 to 0.60 | 8 |
+| Outer | 0.20 to 0.40 and 0.60 to 0.80 | 8 on each side |
+| Wings | 0.10 to 0.20 and 0.80 to 0.90 | 3 on each side |
+| Tail | Beyond 0.10 and 0.90 | 1 on each side |
 
-Strikes are automatically listed for deltas between **0.10 and 0.90**, and the listing process runs every **8 hours** at 04:00, 12:00, and 20:00 UTC.
+An expiry therefore covers deltas from **0.10 to 0.90**, plus one strike beyond each end, whatever the price or volatility of the underlying.
 
-### Strike step sizes
+The step between strikes in each zone is the width of the zone divided by its strike count, rounded to 1, 2 or 5 times a power of ten. The Outer and Wings steps are multiples of the ATM step, and the ATM step is never smaller than 1.5% of spot times ATM implied volatility.
 
-Each moneyness bucket uses a different step size depending on the underlying asset:
+Steps are set when an expiry is first listed and kept for its life, so later runs only add strikes at the edges of the chain as the underlying moves. Steps are recalculated only if the market moves so far that the ideal ATM step is more than 2.5 times larger or smaller than the current one. Listed strikes are never removed.
 
-<Tabs>
-  <Tab title="BTC">
+BTC, ETH, SOL and HYPE options list the same strikes as their reference venues, Deribit and Derive.
 
-| Time to Expiry | ATM    | Outer  | Wings   |
-|----------------|--------|--------|---------|
-| 8h–7d          | $500   | $500   | $1,000  |
-| 7d–1m          | $1,000 | $1,000 | $2,000  |
-| 1m–3m          | $1,000 | $2,000 | $5,000  |
-| > 3 months     | $2,000 | $5,000 | $10,000 |
-
-  </Tab>
-  <Tab title="ETH">
-
-| Time to Expiry | ATM  | Outer | Wings  |
-|----------------|------|-------|--------|
-| 8h–7d          | $25  | $50   | $100   |
-| 7d–1m          | $50  | $100  | $200   |
-| 1m–3m          | $50  | $100  | $200   |
-| > 3 months     | $100 | $200  | $1,000 |
-
-  </Tab>
-  <Tab title="HYPE">
-
-| Time to Expiry | ATM  | Outer | Wings |
-|----------------|------|-------|-------|
-| 8h–7d          | $0.5 | $1    | $1    |
-| 7d–1m          | $1   | $1    | $2    |
-| 1m–3m          | $1   | $2    | $5    |
-| > 3 months     | $2   | $5    | $10   |
-
-  </Tab>
-  <Tab title="NEAR">
-
-| Time to Expiry | ATM  | Outer | Wings |
-|----------------|------|-------|-------|
-| 8h–7d          | $0.1 | $0.1  | $0.2  |
-| 7d–1m          | $0.2 | $0.2  | $0.4  |
-| 1m–3m          | $0.2 | $0.4  | $1    |
-| > 3 months     | $0.4 | $1    | $2    |
-
-  </Tab>
-  <Tab title="SOL">
-
-| Time to Expiry | ATM  | Outer | Wings |
-|----------------|------|-------|-------|
-| 8h–7d          | $0.5 | $1    | $1    |
-| 7d–1m          | $1   | $1    | $2    |
-| 1m–3m          | $1   | $2    | $5    |
-| > 3 months     | $2   | $5    | $10   |
-
-  </Tab>
-  <Tab title="US500">
-
-| Time to Expiry | ATM  | Outer | Wings |
-|----------------|------|-------|-------|
-| 8h–7d          | $25  | $25   | $50   |
-| 7d–1m          | $50  | $50   | $100  |
-| 1m–3m          | $50  | $100  | $250  |
-| > 3 months     | $100 | $250  | $500  |
-
-  </Tab>
-  <Tab title="CL">
-
-| Time to Expiry | ATM  | Outer | Wings |
-|----------------|------|-------|-------|
-| 8h–7d          | $0.5 | $0.5  | $1    |
-| 7d–1m          | $1   | $1    | $2    |
-| 1m–3m          | $1   | $2    | $5    |
-| > 3 months     | $2   | $5    | $10   |
-
-  </Tab>
-  <Tab title="META">
-
-| Time to Expiry | ATM  | Outer | Wings |
-|----------------|------|-------|-------|
-| 8h–7d          | $2.5 | $2.5  | $5    |
-| 7d–1m          | $5   | $5    | $10   |
-| 1m–3m          | $5   | $10   | $25   |
-| > 3 months     | $10  | $25   | $50   |
-
-  </Tab>
-  <Tab title="SPCX">
-
-| Time to Expiry | ATM  | Outer | Wings |
-|----------------|------|-------|-------|
-| 8h–7d          | $0.5 | $0.5  | $1    |
-| 7d–1m          | $1   | $1    | $2    |
-| 1m–3m          | $1   | $2    | $5    |
-| > 3 months     | $2   | $5    | $10   |
-
-  </Tab>
-  <Tab title="MU">
-
-| Time to Expiry | ATM  | Outer | Wings |
-|----------------|------|-------|-------|
-| 8h–7d          | $5   | $5    | $10   |
-| 7d–1m          | $10  | $10   | $20   |
-| 1m–3m          | $10  | $20   | $50   |
-| > 3 months     | $20  | $50   | $100  |
-
-  </Tab>
-  <Tab title="MSTR">
-
-| Time to Expiry | ATM  | Outer | Wings |
-|----------------|------|-------|-------|
-| 8h–7d          | $2.5 | $2.5  | $5    |
-| 7d–1m          | $2.5 | $2.5  | $5    |
-| 1m–3m          | $5   | $5    | $10   |
-| > 3 months     | $10  | $10   | $20   |
-
-  </Tab>
-  <Tab title="XAU">
-
-| Time to Expiry | ATM  | Outer | Wings |
-|----------------|------|-------|-------|
-| 8h–7d          | $10  | $10   | $20   |
-| 7d–1m          | $20  | $20   | $50   |
-| 1m–3m          | $20  | $50   | $100  |
-| > 3 months     | $50  | $100  | $200  |
-
-  </Tab>
-</Tabs>
-
+The listing process runs **every hour**, on the hour.

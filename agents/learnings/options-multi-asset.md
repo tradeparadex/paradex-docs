@@ -14,11 +14,10 @@ Several pages use `<Tabs>` with one tab per asset (BTC, ETH, HYPE, SOL, ZEC, US5
 
 | Page | Section |
 |---|---|
-| `fern/pages/dated-options/expiries-and-listing.mdx` | Strike step sizes |
 | `fern/pages/dated-options/margin-requirements.mdx` | Cross margin parameters |
 | `fern/pages/risk-system/portfolio-margin.mdx` | SCAN scenario tables, Min-delta coefficients, Parameters table |
 
-When adding a new options underlying, update all four locations: instrument config page, sidebar, expiries/listing, margin requirements, and portfolio margin.
+When adding a new options underlying, update the instrument config page, sidebar, margin requirements and portfolio margin. `expiries-and-listing.mdx` needs only a row in the settlement time table: strike listing is described once, by delta zone, with no per asset tabs.
 
 ## US500 specifics
 
@@ -57,7 +56,7 @@ When adding a new options underlying, update all four locations: instrument conf
 
 - NVDA (`nvda-usd.mdx`, added 2026-11-13) copies `meta-usd.mdx`: generic single-stock source table (9.7 open / 4.7 closing), equities 24/5 session, 16:00 ET settlement. All seven external sources verified for NVDA on 2026-11-13 (Pyth Hermes, Stork, Binance/Bybit `NVDAUSDT`, OKX `NVDA-USDT-SWAP`, Hyperliquid `xyz:NVDA`, Lighter). NVDA trades around $167.
 - NVDA values: 0.001 USD tick, 1 NVDA size increment, 20 USD min order, 2,000 max order, 20,000 position limit, 150 open orders, 50% spot/IV bands. Cross margin 50/35/25% (same as META/SPCX). Min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%. SCAN spot shocks ±33/24.75/16.5/8.25% (a 1.1x scale of the HYPE/META ladder), vol +64%/-35.2%, tails 25/50/33/16.5/4.13/1.83/1.03/0.66%.
-- The listing SQL had `strike_steps = '{}'` (the market uses `delta_strikes` and an eSSVI publisher with autolist), so NVDA has **no strike step tab** in `expiries-and-listing.mdx` yet. Add it once the team confirms the values.
+- The listing SQL had `strike_steps = '{}'` (the market uses `delta_strikes` and an eSSVI publisher with autolist), so NVDA lists by delta zone.
 - NVDA wasn't on the live `portfolio-margin-config` endpoint at writing, so its SCAN tab comes from the SQL; re-check after launch.
 - The `.claude/skills/add-dated-option` skill captures this workflow.
 
@@ -79,7 +78,7 @@ When adding a new options underlying, update all four locations: instrument conf
 - NEAR values: 0.0001 USD tick, 10 NEAR size increment, 50,000 max order, 500,000 position limit, 50% spot and IV band factors. Cross margin IMR Long ITM/Short ITM/Short OTM 50/35/25% (same as META/SPCX). Min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60% (HYPE/SOL bucket). Strike steps $0.1/$0.1/$0.2, $0.2/$0.2/$0.4, $0.2/$0.4/$1, $0.4/$1/$2. SCAN spot shocks ±32/24/16/8%, vol +64%/-35.2%, tails 24.24/48.48/32/16/4/1.78/1/0.64%.
 - NEAR was already on the live `portfolio-margin-config` endpoint when the docs were written, and it matched the SQL. On 2026-10-07 every existing Scenario tab and min-delta row matched the endpoint, with no drift.
 
-- The strike step tabs on `expiries-and-listing.mdx` were missing XAU until 2026-10-19 (it was the only live underlying without one). Source is the `strike_steps` JSON from `dated_option_market`: keys `1day`/`1week`/`1month`/`3month` map to the table rows 8h–7d / 7d–1m / 1m–3m / > 3 months. XAU: $10/$10/$20, $20/$20/$50, $20/$50/$100, $50/$100/$200 (ATM/Outer/Wings). When adding an underlying, check this page has its tab.
+- Strike listing on `expiries-and-listing.mdx` (rewritten 2026-12-07) documents only the delta zone method (mono `market-deployer-v2/marketcoverage/delta_strikes.go`): fixed strike counts per zone (8 ATM, then 8 outer, 3 wing, 1 tail per side), steps rounded to 1/2/5 x 10^n with a floor of 1.5% x spot x ATM IV, set once per expiry and reset only past a 2.5x drift. The per asset `strike_steps` tabs were removed on purpose, since bases are migrating off that method; do not add them back. BTC, ETH, SOL and HYPE mirror Deribit and Derive strikes (`mirror_strikes`). Prod runs the listing every hour (`STRIKE_COVERAGE_HOURS_UTC` in mono `infra/helm/paradex/environments/prod-backend.yaml`).
 
 ## Gotchas
 
@@ -92,4 +91,4 @@ When adding a new options underlying, update all four locations: instrument conf
 
 ## Last updated
 
-2026-12-04
+2026-12-07

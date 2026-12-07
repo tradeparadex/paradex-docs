@@ -1,10 +1,10 @@
 {
   "openapi": "3.0.0",
   "info": {
-    "description": "The following describe Paradex API.\n",
+    "description": "The following describe Paradex API.\n\n## Server errors\n\nAny endpoint can answer a 5xx that its reference does not list. An endpoint\nlists a server error only when it returns one for a reason of its own, and\nthen says what to do about it.\n\n- Branch on the HTTP status, not on the body. A 5xx body is usually the JSON\n  error object, but one from the infrastructure in front of the API may not\n  be JSON at all.\n- `503` with `SERVICE_UNAVAILABLE` means the request could not be served in\n  time or a service it needs is unavailable, and is worth retrying later.\n  Other 5xx are unexpected failures.\n- Retry a read that answers 5xx with backoff.\n- A write that answers 5xx, or times out, may or may not have been applied.\n  Read the result back before retrying it: an order sent with a `client_id`\n  can be looked up with `GET /orders/by_client_id/{client_id}`.\n",
     "title": "Paradex REST API",
     "contact": {},
-    "version": "1.139.1"
+    "version": "1.158.2"
   },
   "paths": {
     "/account": {
@@ -14,7 +14,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Respond with requester's account information\n",
+        "description": "Respond with requester's account information\n\n`status` is the account's margin state. `UNSPECIFIED` means there is no\nmargin summary for the account yet, as for an account whose contract is not\ndeployed until its first deposit. Read `onboarding_status` and `is_deployed`\non `GET /account/info` to tell those apart.\n",
         "tags": [
           "Account"
         ],
@@ -161,6 +161,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Requires the account's main key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -236,6 +246,7 @@
             "BearerToken": []
           }
         ],
+        "description": "Respond with requester's account information.\n\n`onboarding_status` and `is_deployed` tell an account that exists apart from\none that can trade: a new main account is created at onboarding, and its\ncontract may wait for its first deposit. Until then `onboarding_status` is\n`ONBOARDING`, `is_deployed` is `false`, and `GET /account` answers with zero\nbalances and `status` `UNSPECIFIED`. A blocked account reads `is_deployed`\n`false` whether or not it has a contract.\n",
         "tags": [
           "Account"
         ],
@@ -741,6 +752,95 @@
         }
       }
     },
+    "/account/keys/subkeys/{public_key}/block-trade-signing": {
+      "put": {
+        "security": [
+          {
+            "BearerToken": []
+          }
+        ],
+        "description": "Set whether an active subkey is enabled to sign block trades (create, offer and execute signatures) for the account. Subkeys start with it off. The Paradigm RFQ delegation key follows its delegation instead, and changing it is rejected with 400, as is a subkey that is not active yet. Only callable with the main account.",
+        "tags": [
+          "Subkey"
+        ],
+        "summary": "Set subkey block trade signing",
+        "operationId": "update-subkey-block-trade-signing",
+        "parameters": [
+          {
+            "description": "Subkey public key",
+            "name": "public_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/requests.UpdateSubkeyBlockTradeSigning"
+              }
+            }
+          },
+          "description": "Block trade signing setting",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated subkey details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.Subkey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/account/margin": {
       "get": {
         "security": [
@@ -972,7 +1072,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "MMP is temporarily unavailable; retry the reset",
             "content": {
               "application/json": {
                 "schema": {
@@ -1051,7 +1151,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "Markets are not loaded yet, so the config was not saved; retry later",
             "content": {
               "application/json": {
                 "schema": {
@@ -1110,7 +1210,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "Markets are not loaded yet and there was no config to remove; retry later",
             "content": {
               "application/json": {
                 "schema": {
@@ -1129,7 +1229,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Enables RFQ access for the authenticated account.\n\nCall this operation once before using the RFQ API. It has no request body and\nonly initializes the account associated with the Bearer token. The operation\nis idempotent, so calling it again safely returns the current enabled state.\n\nA successful response has status `ENABLED` and identifies the account and\ndelegated RFQ trading public key.\n",
+        "description": "Enables RFQ access for the authenticated account.\n\nCall this operation once before using the RFQ API. It has no request body and\nonly initializes the account associated with the Bearer token. The operation\nis idempotent, so calling it again safely returns the current enabled state.\n\nEnabling an account for the first time requires a Bearer token issued to the\naccount's main key; a token obtained with a subkey is rejected with `403`.\nOnce RFQ access is enabled, a main-key or subkey token for the account\nreceives the current enabled state. A session token receives it only when its\nsession may use RFQ: its grant lists the `trade:rfq` scope, sets no limits and\nnames no builder, and RFQ for sessions is turned on for the account that\ngranted the session. Any other session token is rejected with `403` and error\n`INVALID_TOKEN_SCOPE`.\n\nA successful response has status `ENABLED` and identifies the account and\ndelegated RFQ trading public key. If that delegated key was revoked on the\naccount, RFQ access is disabled until the operation is called again with a\nmain-key token: that call issues a new delegated key, leaves the revoked one\nrevoked, and returns the new public key. A subkey token is rejected with `403`\nuntil then. If the new key it would enable is itself already revoked, the\noperation returns `409` with error `SUBKEY_REVOKED` and RFQ access stays\ndisabled.\n\nThe delegated key counts toward the account's subkey limit. If the account\nalready holds the maximum number of subkeys when a new delegated key is\nneeded, the operation returns `400` with error `TOKEN_LIMIT_REACHED`, the\nsame error as subkey registration, and RFQ access stays disabled. Revoke a\nsubkey, then call the operation again with a main-key token.\n\nIf the RFQ venue refuses to enable the account, the operation returns `400`\nwith error `REQUEST_NOT_ALLOWED` and the venue's reason as the message, and\nRFQ access stays disabled. Calling the operation again does not change that\noutcome.\n",
         "tags": [
           "Rfqs"
         ],
@@ -1168,6 +1268,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -1271,6 +1381,16 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires the account's main key",
             "content": {
               "application/json": {
                 "schema": {
@@ -1405,6 +1525,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "push sent with a key delegated to a third party",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -1482,6 +1612,16 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires the account's main key",
             "content": {
               "application/json": {
                 "schema": {
@@ -1651,6 +1791,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Requires the account's main key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -1691,6 +1841,16 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires the account's main key",
             "content": {
               "application/json": {
                 "schema": {
@@ -1827,6 +1987,84 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/responses.GetSubAccountsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/subaccounts/{address}": {
+      "delete": {
+        "security": [
+          {
+            "BearerToken": []
+          }
+        ],
+        "description": "Archives one of the authenticated main account's sub-accounts.\n\nArchiving only marks the sub-account as archived so clients can hide it:\nnothing is deleted, its keys keep working and its on-chain account is\nuntouched. `GET /account/subaccounts` keeps listing it, with `archived_at`\nset. Only a session authenticated with the main account's own key is\naccepted.\n\n`address` must be a sub-account onboarded under the authenticated account,\nmatched regardless of case and leading zeros; any other address answers\n`404 ACCOUNT_NOT_FOUND`. Only an account of kind `subaccount` can be archived:\nan isolated or vault account answers `400 INVALID_REQUEST_PARAMETER`.\n\nThe sub-account must hold nothing: its account value and total collateral\nmust both be zero, every token balance must have a size of zero (a token\nwith no price adds nothing to the account value), it must hold no shares of\nany vault, and it must have no open position and no open order (stop orders\nincluded). Otherwise the request is refused with `400 SUBACCOUNT_HAS_FUNDS`,\nwhose message says which. When any of these cannot be read, the request\nfails rather than archiving a sub-account that may still hold something.\n\nAn archived sub-account frees its place in the main account's sub-account\nlimit (`SUBACCOUNTS_LIMIT_EXCEEDED` at onboarding), but archived sub-accounts\nstill count towards a total of twice that limit.\n\nArchiving is idempotent: archiving a sub-account already archived answers\n`200` with its first `archived_at`, without checking its funds again.\n\nResponds with the archived sub-account; `archived_at` is in milliseconds\nsince epoch.\n",
+        "tags": [
+          "Account"
+        ],
+        "summary": "Archive a sub-account",
+        "operationId": "archive-sub-account",
+        "parameters": [
+          {
+            "description": "Sub-account address",
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.AccountInfoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires the account's main key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
                 }
               }
             }
@@ -2017,7 +2255,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Create a new authentication token for the authenticated account with custom\nname and expiration duration.\n",
+        "description": "Create a new authentication token for the authenticated account with custom\nname and expiration duration.\n\nAn account holds at most a fixed number of active tokens of each kind. Past\nthat limit the operation returns `400` with error `TOKEN_LIMIT_REACHED` and\ncreates no token. Revoke a token of that kind, then call the operation again.\n",
         "tags": [
           "Token"
         ],
@@ -2554,7 +2792,7 @@
     },
     "/auth": {
       "post": {
-        "description": "Authenticate using signed payload to get a JWT for usage in other endpoints\n\nThere are multiple valid headers required to be sent as part of this request.\n\nFor onboarding examples, refer to `go`, `java` and `python` code in [code-samples](https://github.com/tradeparadex/code-samples).\n\n#### StarkNet Message Hash and Signature\n\nInspired by [EIP-712](https://eips.ethereum.org/EIPS/eip-712),\n(a standard for hashing and signing typed structured data)\nthe encoding of an off-chain message is defined as:\n\n`signed_data = Enc[PREFIX_MESSAGE, domain_separator, account, hash_struct(message)]`\n\nwhere:\n\n- `PREFIX_MESSAGE = \"StarkNet Message\"`\n- `domain_separator` is defined as the `hash_struct` of the StarkNetDomain struct:\n  * Struct contains: `name`, `chainId` and `version`\n  * `chainId` is can be obtained calling `GET /system/config`\n- `account` is the StarkNet account address\n- The message to be hashed is represented as a struct\n  * `hash_struct(message) = Enc[type_hash(MyStruct), Enc[param1], ..., Enc[paramN]]`\n  * where `type_hash` is defined as in EIP-712 (but using `selector` instead of `keccak`)\n  * More details on StarkNet - [Hash Functions](https://docs.starknet.io/architecture-and-concepts/cryptography/#hash_functions)\n\nIn case of more complex structure of object, you have to work in the spirit of EIP-712.\nThis json structure has 4 mandatory items: `types`, `primaryType`, `domain` and `message`.\nThese items are designed to be able to be an interface with a wallet.\nAt sign request, the wallet will display:\n\n- `message` will be displayed at the bottom of the wallet display,\nshowing clearly (not in hex) the message to sign.\nIts structure has to be in accordance with the type listed in primaryType,\ndefined in types.\n- `domain` will be shown above the message.\nIts structure has to be in accordance with `StarkNetDomain`.\n\nThe predefined types that you can use :\n\n- `felt` : for an integer on 251 bits.\n- `felt*` : for an array of felt.\n- `string` : for a shortString of 31 ASCII characters max.\n- `selector` : for a name of a smart contract function.\n- `merkletree` : for a Root of a Merkle tree, calculated with the provided data.\n\nSpecification details: [Signing transactions and off-chain messages](https://github.com/argentlabs/argent-x/discussions/14)\n\n#### Message Hash Sample Code\n\nFor a complete `message_hash` example, refer to `python` code in [code-samples](https://github.com/tradeparadex/code-samples).\n\n> Examples:\n\n```json\n{\n  \"paradex-signature-expiration\": 1682364556,\n  \"paradex-starknet-account\": \"0x129f3dc1b8962d8a87abc692424c78fda963ade0e1cd17bf3d1c26f8d41ee7a\",\n  \"paradex-starknet-signature\": [\n    \"1381323390094460587764867648394252677239485992175346764030313478865763678671\",\n    \"396490140510115262427678549757564216013606350105112805717359873954984880589\"\n  ],\n  \"paradex-timestamp\": 1681759756\n}\n```\n",
+        "description": "Authenticate using signed payload to get a JWT for usage in other endpoints\n\nThere are multiple valid headers required to be sent as part of this request.\n\nFor onboarding examples, refer to `go`, `java` and `python` code in [code-samples](https://github.com/tradeparadex/code-samples).\n\n#### StarkNet Message Hash and Signature\n\nInspired by [EIP-712](https://eips.ethereum.org/EIPS/eip-712),\n(a standard for hashing and signing typed structured data)\nthe encoding of an off-chain message is defined as:\n\n`signed_data = Enc[PREFIX_MESSAGE, domain_separator, account, hash_struct(message)]`\n\nwhere:\n\n- `PREFIX_MESSAGE = \"StarkNet Message\"`\n- `domain_separator` is defined as the `hash_struct` of the StarkNetDomain struct:\n  * Struct contains: `name`, `chainId` and `version`\n  * `chainId` is can be obtained calling `GET /system/config`\n- `account` is the StarkNet account address\n- The message to be hashed is represented as a struct\n  * `hash_struct(message) = Enc[type_hash(MyStruct), Enc[param1], ..., Enc[paramN]]`\n  * where `type_hash` is defined as in EIP-712\n    (but using `selector` instead of `keccak`)\n  * More details on StarkNet - [Hash Functions](https://docs.starknet.io/architecture-and-concepts/cryptography/#hash_functions)\n\nIn case of more complex structure of object, you have to work in the spirit of EIP-712.\nThis json structure has 4 mandatory items: `types`, `primaryType`, `domain` and\n`message`. These items are designed to be able to be an interface with a wallet.\nAt sign request, the wallet will display:\n\n- `message` will be displayed at the bottom of the wallet display,\nshowing clearly (not in hex) the message to sign.\nIts structure has to be in accordance with the type listed in primaryType,\ndefined in types.\n- `domain` will be shown above the message.\nIts structure has to be in accordance with `StarkNetDomain`.\n\nThe predefined types that you can use :\n\n- `felt` : for an integer on 251 bits.\n- `felt*` : for an array of felt.\n- `string` : for a shortString of 31 ASCII characters max.\n- `selector` : for a name of a smart contract function.\n- `merkletree` : for a Root of a Merkle tree, calculated with the provided data.\n\nSpecification details: [Signing transactions and off-chain messages](https://github.com/argentlabs/argent-x/discussions/14)\n\n#### Message Hash Sample Code\n\nFor a complete `message_hash` example, refer to `python` code in [code-samples](https://github.com/tradeparadex/code-samples).\n\n> Examples:\n\n```json\n{\n  \"paradex-signature-expiration\": 1682364556,\n  \"paradex-starknet-account\": \"0x129f3dc1b8962d8a87abc692424c78fda963ade0e1cd17bf3d1c26f8d41ee7a\",\n  \"paradex-starknet-signature\": [\n    \"1381323390094460587764867648394252677239485992175346764030313478865763678671\",\n    \"396490140510115262427678549757564216013606350105112805717359873954984880589\"\n  ],\n  \"paradex-timestamp\": 1681759756\n}\n```\n",
         "tags": [
           "Authentication"
         ],
@@ -2794,7 +3032,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Get a paginated list of block trades with filtering.\n\nReturns block trades where user is initiator, required signer,\nor has submitted an offer.\n\n**Filters:**\n- Status: CREATED, OFFER_COLLECTION, READY_TO_EXECUTE, EXECUTING, COMPLETED, CANCELLED\n- Market: Specific market symbol (e.g., BTC-USD-PERP)\n\n**Returns:** Paginated list with block trade details and navigation metadata.\n",
+        "description": "Get a paginated list of block trades with filtering.\n\nReturns block trades where user is initiator, required signer,\nor has submitted an offer.\n\n**Filters:**\n- Status: CREATED, OFFER_COLLECTION, EXECUTING, PENDING_SETTLEMENT, COMPLETED,\n  FAILED, CANCELLED\n- Market: Specific market symbol (e.g., BTC-USD-PERP)\n\n**Returns:** Paginated list with block trade details and navigation metadata.\n",
         "tags": [
           "BlockTrades"
         ],
@@ -2810,9 +3048,10 @@
               "enum": [
                 "CREATED",
                 "OFFER_COLLECTION",
-                "READY_TO_EXECUTE",
                 "EXECUTING",
+                "PENDING_SETTLEMENT",
                 "COMPLETED",
+                "FAILED",
                 "CANCELLED"
               ]
             }
@@ -2870,7 +3109,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Create a parent block trade for multi-party execution.\n\nBlock trades coordinate execution across multiple parties.\nThe initiator creates a parent block trade specifying trade details and\nrequired signers, who must submit offers before execution.\n\n**Requirements:**\n- Required signers must have active onboarding and block trade functionality\n- Valid StarkNet signature with expiration timestamp\n- Each trade specifies market, size, price, and order details\n\n**Workflow:**\n1. Initiator creates parent block trade\n2. Required signers submit offers\n3. Initiator executes with selected offers\n4. All trades processed together\n",
+        "description": "Create a parent block trade for multi-party execution.\n\nBlock trades coordinate execution across multiple parties.\nThe initiator creates a parent block trade specifying trade details and\nrequired signers, who must submit offers before execution.\n\n**Requirements:**\n- Required signers must have active onboarding and block trade functionality\n- Required signers cannot be isolated margin accounts\n- Valid StarkNet signature with expiration timestamp\n- Each trade specifies market, size, price, and order details\n\n**Workflow:**\n1. Initiator creates parent block trade\n2. Required signers submit offers\n3. Initiator executes with selected offers\n4. All trades processed together\n",
         "tags": [
           "BlockTrades"
         ],
@@ -2918,7 +3157,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Retrieve a specific block trade by ID with full details.\n\nReturns complete block trade information including status, trade details,\nsignatures, and offers.\n\n**Access:** Available to initiator, required signers,\nor accounts with submitted offers.\n\n**Returns:**\n- Block ID and status\n(CREATED, OFFER_COLLECTION, READY_TO_EXECUTE, EXECUTING, COMPLETED, CANCELLED)\n- Market-specific trade details with orders and fill information\n- All collected signatures from required signers\n- Creation time, last update, expiration, and participant information\n",
+        "description": "Retrieve a specific block trade by ID with full details.\n\nReturns complete block trade information including status, trade details,\nsignatures, and offers.\n\n**Access:** Available to initiator, required signers,\nor accounts with submitted offers.\n\n**Returns:**\n- Block ID and status\n(CREATED, OFFER_COLLECTION, EXECUTING, PENDING_SETTLEMENT, COMPLETED, FAILED, CANCELLED)\n- Market-specific trade details with orders and fill information\n- All collected signatures from required signers\n- Creation time, last update, expiration, and participant information\n",
         "tags": [
           "BlockTrades"
         ],
@@ -2974,7 +3213,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Cancel a pending block trade.\n\nOnly the initiator can cancel a block trade in cancellable state\n(CREATED, OFFER_COLLECTION, READY_TO_EXECUTE).\nOnce cancelled,all associated offers become invalid.\n\n**Returns:** Success message confirming cancellation. Status updated to CANCELLED.\n",
+        "description": "Cancel a pending block trade.\n\nOnly the initiator can cancel a block trade in cancellable state\n(CREATED, OFFER_COLLECTION).\nOnce cancelled,all associated offers become invalid.\n\n**Returns:** Success message confirming cancellation. Status updated to CANCELLED.\n",
         "tags": [
           "BlockTrades"
         ],
@@ -3035,7 +3274,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Execute a block trade with selected offers.\n\nExecutes a parent block trade by selecting specific offers from required signers.\n\n**Requirements:**\n- Called by block trade initiator\n- All selected offers must have valid, unexpired signatures\n- Required signers must have submitted offers for all markets\n- Block trade must be in READY_TO_EXECUTE state\n\n**Execution Process:**\n- All trades processed together\n- Creates fills and updates balances upon success\n- Participants receive fill notifications\n\n**Returns:** Executed block trade with status (COMPLETED/FAILED), fill details,\ntimestamps, and settlement info.\n",
+        "description": "Execute a block trade with selected offers.\n\nExecutes a parent block trade by selecting specific offers from required signers.\n\n**Requirements:**\n- Called by block trade initiator\n- All selected offers must have valid, unexpired signatures\n- Required signers must have submitted offers for all markets\n- Block trade must be in CREATED or OFFER_COLLECTION state\n\n**Execution Process:**\n- All trades processed together\n- Creates fills and updates balances upon success\n- Participants receive fill notifications\n\n**Returns:** Executed block trade with status (COMPLETED/FAILED), fill details,\ntimestamps, and settlement info.\n",
         "tags": [
           "BlockTrades"
         ],
@@ -3175,7 +3414,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Create a sub-block offer for an existing block trade.\n\nRequired signers submit their order details and pricing for\nmarkets defined in the parent block trade.\n\n**Requirements:**\n- Account must be listed as required signer with active onboarding\n- Valid order signatures for all markets\n- Orders must match parent block trade constraints\n\n**Includes:**\n- Individual order signatures per market\n- Block trade execution signature with expiration\n- Proper nonce and signature verification data\n\nReturns the created offer with unique ID, parent reference, and order details.\n",
+        "description": "Create a sub-block offer for an existing block trade.\n\nRequired signers submit their order details and pricing for\nmarkets defined in the parent block trade.\n\n**Requirements:**\n- Account must be listed as required signer with active onboarding\n- Account cannot be an isolated margin account\n- Valid order signatures for all markets\n- Orders must match parent block trade constraints\n\n**Includes:**\n- Individual order signatures per market\n- Block trade execution signature with expiration\n- Proper nonce and signature verification data\n\nReturns the created offer with unique ID, parent reference, and order details.\n",
         "tags": [
           "BlockTrades"
         ],
@@ -3379,7 +3618,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Execute a specific offer independently of the parent block trade.\n\nExecutes an individual offer without waiting for full block trade execution.\n\n**Requirements:**\n- Called by authorized account (initiator, offering account, or required signer)\n- Valid signatures from all required parties\n- Unexpired signatures and executable offer state\n\n**Independent Execution:**\n- Processes only the specific offer's trades\n- Does not require other offers to be ready\n- Executes all trades in the offer together\n\n**Returns:** Executed offer with status, fill details, timestamps, and updated balances.\n",
+        "description": "Execute a specific offer independently of the parent block trade.\n\nExecutes an individual offer without waiting for full block trade execution.\n\n**Requirements:**\n- Called by the parent block trade's initiator: the offering account and other\n  required signers are refused with `BLOCK_TRADE_UNAUTHORIZED`\n- Valid signatures from all required parties\n- Unexpired signatures and executable offer state\n\n**Independent Execution:**\n- Processes only the specific offer's trades\n- Does not require other offers to be ready\n- Executes all trades in the offer together\n\n**Returns:** Executed offer with status, fill details, timestamps, and updated balances.\n",
         "tags": [
           "BlockTrades"
         ],
@@ -3443,6 +3682,176 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/deposit-addresses": {
+      "post": {
+        "security": [
+          {
+            "BearerToken": []
+          }
+        ],
+        "description": "Returns an address on the requested network for one transfer of the token. It is bridged to the authenticated account on Paradex, including an account that has not deposited before. If nothing arrives before expires_at the address expires. Request a new address for each deposit.",
+        "tags": [
+          "DepositAddresses"
+        ],
+        "summary": "Create a deposit address",
+        "operationId": "createDepositAddress",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/requests.CreateDepositAddressReq"
+              }
+            }
+          },
+          "description": "Deposit address request",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.DepositAddressResp"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/deposit-addresses/networks": {
+      "get": {
+        "description": "Networks a deposit address can be requested for, with the token each accepts and the smallest and largest amount to send. The minimum covers bridging fees.",
+        "tags": [
+          "DepositAddresses"
+        ],
+        "summary": "List deposit networks",
+        "operationId": "listDepositNetworks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.DepositNetworksResp"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/deposit-addresses/{id}": {
+      "get": {
+        "security": [
+          {
+            "BearerToken": []
+          }
+        ],
+        "description": "Status of a deposit address and of the deposit sent to it. Only the account the address credits can read it.",
+        "tags": [
+          "DepositAddresses"
+        ],
+        "summary": "Get a deposit address",
+        "operationId": "getDepositAddress",
+        "parameters": [
+          {
+            "description": "Deposit address ID",
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.DepositAddressDetailsResp"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dime/config": {
+      "get": {
+        "description": "Returns the DIME circulating and staked supply, and the wallets holding the DIME outside circulation",
+        "tags": [
+          "Dime"
+        ],
+        "summary": "Get DIME config",
+        "operationId": "get-dime-config",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.DimeConfigResponse"
                 }
               }
             }
@@ -3889,7 +4298,7 @@
     },
     "/markets": {
       "get": {
-        "description": "Get markets static data component\n",
+        "description": "Get markets static data component\n\nMarkets are listed by symbol. Filter the list with `asset_kind` and\n`base_asset`, each a comma-separated list. Send the `ETag` of an unfiltered\nresponse back in `If-None-Match` to get `304 Not Modified` while the list is\nunchanged.\n\nUnfiltered requests for every market draw on a per-client budget, except\nthose answered `304 Not Modified`. Past it the API answers\n`429 Too Many Requests` with a `Retry-After` header, so filter the list down\nto the markets you use.\n",
         "tags": [
           "Markets"
         ],
@@ -3903,11 +4312,35 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Without market only: comma-separated asset kinds to list, out of PERP, PERP_OPTION, OPTION, SPOT and FUTURE - example: PERP,SPOT",
+            "name": "asset_kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Without market only: comma-separated base assets to list - example: BTC,ETH",
+            "name": "base_asset",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Without asset_kind and base_asset: weak validator of the response; send it back in If-None-Match to get 304 while it is unchanged",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3931,8 +4364,31 @@
               }
             }
           },
+          "304": {
+            "description": "Not Modified: the ETag sent in If-None-Match is still current"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for every market",
             "content": {
               "application/json": {
                 "schema": {
@@ -4051,6 +4507,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -4100,13 +4566,31 @@
     },
     "/markets/summary": {
       "get": {
-        "description": "Get markets dynamic data component\n",
+        "description": "Get markets dynamic data component\n\nWith `market=ALL`, filter the list with `asset_kind` and `base_asset`, each a\ncomma-separated list.\n\nUnfiltered requests for every market's summary draw on a per-client budget.\nPast it the API answers `429 Too Many Requests` with a `Retry-After` header,\nso filter the list down to the markets you use.\n",
         "tags": [
           "Markets"
         ],
         "summary": "List available markets summary",
         "operationId": "get-markets-summary",
         "parameters": [
+          {
+            "example": "PERP,SPOT",
+            "description": "With market=ALL only: comma-separated asset kinds to list, out of PERP, PERP_OPTION, OPTION, SPOT and FUTURE",
+            "name": "asset_kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "example": "BTC,ETH",
+            "description": "With market=ALL only: comma-separated base assets to list",
+            "name": "base_asset",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "description": "End Time (unix time millisecond)",
             "name": "end",
@@ -4150,7 +4634,7 @@
                         "results": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/responses.MarketSummaryResp"
+                            "$ref": "#/components/schemas/responses.MarketSummaryRestResp"
                           }
                         }
                       }
@@ -4162,6 +4646,16 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for every market",
             "content": {
               "application/json": {
                 "schema": {
@@ -4208,7 +4702,7 @@
             }
           },
           {
-            "description": "EVM vault operator index (eip191 only; requires EnableEvmVaultOperators)",
+            "description": "EVM vault operator index (eip191 only)",
             "name": "vault_operator_index",
             "in": "query",
             "schema": {
@@ -4240,7 +4734,7 @@
         }
       },
       "post": {
-        "description": "Onboarding verifies that the caller owns the StarkNet address and enters them\ninto the database. This call is idempotent.\n",
+        "description": "Onboarding verifies that the caller owns the StarkNet address and enters them\ninto the database. This call is idempotent.\n\nAn account onboarded under an Ethereum account can prove that the Ethereum\naccount agreed to the link by sending `PARADEX-PARENT-SIWE-MESSAGE` and\n`PARADEX-PARENT-SIGNATURE`. The message is a Sign-In with Ethereum\n(EIP-4361) message, base64 encoded, and the signature is the Ethereum\naccount's `personal_sign` over it, 0x-prefixed hex. The message must have:\n\n- statement: the line below, where `<account>` is the Paradex account\n  address in lowercase hex with the `0x` prefix and no leading zeros, and\n  `<chain>` is `starknet_chain_id` from `GET /system/config`;\n\n  ```text\n  Link this wallet as the parent of Paradex account <account> on <chain>\n  ```\n\n- address: the Ethereum account;\n- domain: the Paradex app domain, as for `/v2` onboarding;\n- chain ID: `l1_chain_id` from `GET /system/config`;\n- issued at within the last 5 minutes, and an expiration time at most 5\n  minutes after it (30 seconds when omitted).\n\nOnly an externally owned Ethereum account can produce this signature; a\nsmart contract wallet cannot.\n\nA retry of an onboarding whose deployment failed needs these headers too,\nsigned by the Ethereum account the account was first onboarded under. Calls\nfor an account that is already onboarded do not need them.\n",
         "tags": [
           "Authentication"
         ],
@@ -4270,6 +4764,22 @@
             "name": "PARADEX-STARKNET-SIGNATURE",
             "in": "header",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Base64 Sign-In with Ethereum message linking the Ethereum account as the parent of this account",
+            "name": "PARADEX-PARENT-SIWE-MESSAGE",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "EIP-191 personal_sign by the Ethereum account over PARADEX-PARENT-SIWE-MESSAGE, 0x-prefixed hex",
+            "name": "PARADEX-PARENT-SIGNATURE",
+            "in": "header",
             "schema": {
               "type": "string"
             }
@@ -4589,6 +5099,7 @@
             "BearerToken": []
           }
         ],
+        "description": "Queues cancellation of the open orders of the authenticated account and of\nthe isolated-margin accounts its token covers.\n\n- No parameter: every open order, in every market.\n- `market`: every open order in that market.\n- `base_asset`: every open order in every market of that base asset, for\n  example `BTC` for the BTC perpetual and all BTC options. Mutually exclusive\n  with `market`.\n\nWith no parameter or with `base_asset`, the response lists the IDs of the\norders queued for cancellation. These are the orders open when the request is\nprocessed: an order placed at the same time may stay open.\n\nWith `market`, the response reports that the cancellation was queued.\n",
         "tags": [
           "Orders"
         ],
@@ -4598,6 +5109,14 @@
           {
             "description": "Market to cancel orders for",
             "name": "market",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Base asset to cancel orders for, across all its markets (e.g. BTC). Mutually exclusive with market",
+            "name": "base_asset",
             "in": "query",
             "schema": {
               "type": "string"
@@ -5063,6 +5582,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "REQUEST_NOT_ALLOWED: a session token modifying an order another session or key placed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
           }
         }
       },
@@ -5072,7 +5601,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Queues a cancellation for a specific order identified by its order ID (assigned by\nParadex).\n\nReturns a 204 No Content status code with no response body which means the order\nhas been queued for cancellation.\n\nConfirmation of cancellation will be sent via websocket or can be retried from\nGET /orders/:id endpoint.\n\nOrders that are already in a CLOSED state cannot be canceled.\n",
+        "description": "Queues a cancellation for a specific order identified by its order ID\n(assigned by Paradex).\n\nReturns a 204 No Content status code with no response body which means the order\nhas been queued for cancellation.\n\nConfirmation of cancellation will be sent via websocket or can be retried from\nGET /orders/:id endpoint.\n\nOrders that are already in a CLOSED state cannot be canceled.\n",
         "tags": [
           "Orders"
         ],
@@ -5264,7 +5793,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Lists the authenticated account's RFQs, most recent first.\n\nThis is a synchronous read from the RFQ venue. It returns one page of RFQs\n(up to 100 by default, sized via `page_size`), optionally filtered by `state`.\nThe page is built from the RFQs the venue holds for the account and every\naccount sharing its RFQ registration, of which only the authenticated\naccount's are returned — a busy set of related accounts can therefore leave a\npage short. The response's `next` field carries the venue's cursor to the\nfollowing page; pass it back as `cursor` to continue, and stop only when it\nis null — an empty `results` with a non-null `next` is normal, since the\ncursor tracks the venue's page, not this account's records. Each\nresult includes the venue-issued RFQ identifier, lifecycle state, quantity,\nlegs, counterparties, timestamps, and optional close reason. Venue state and\nclose-reason strings are passed through. `mark_price`, when present, is the\nvenue's structure mark at the moment the RFQ was created — the reference the\ntaker was quoted against — recorded by Paradex at create. It is omitted when\nunknown: an RFQ created before that recording began, a structure the venue\nhad not priced at create, or a mark past its retention.\n",
+        "description": "Lists the authenticated account's RFQs, most recent first.\n\nThis is a synchronous read from the RFQ venue. It returns one page of RFQs\n(up to 100 by default, sized via `page_size`), optionally filtered by `state`.\nThe page is built from the RFQs the venue holds for the account and every\naccount sharing its RFQ registration, of which only the authenticated\naccount's are returned — a busy set of related accounts can therefore leave a\npage short. The response's `next` field carries the venue's cursor to the\nfollowing page; pass it back as `cursor` to continue, and stop only when it\nis null — an empty `results` with a non-null `next` is normal, since the\ncursor tracks the venue's page, not this account's records. Each\nresult includes the venue-issued RFQ identifier, lifecycle state, quantity,\nlegs, counterparties, timestamps, and optional close reason. Venue state and\nclose-reason strings are passed through. `mark_price`, when present, is the\nvenue's structure mark at the moment the RFQ was created — the reference the\ntaker was quoted against — recorded by Paradex at create. It is omitted when\nunknown: an RFQ created before that recording began, a structure the venue\nhad not priced at create, or a mark past its retention. `filled_quantity` is\nthe size that has settled: below `quantity` after a partial execution, and\n`0` for an RFQ that has not executed or is still settling. It is omitted\nwhile the venue does not report it.\n\nRFQ access must be enabled for the account first, with\n`POST /account/paradigm/enable` and a main-key token. Until it is, the request\nis rejected with `403` and error `RFQ_NOT_ENABLED`.\n",
         "tags": [
           "Rfqs"
         ],
@@ -5332,7 +5861,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "RFQ_NOT_ENABLED: RFQ is not enabled for the account",
             "content": {
               "application/json": {
                 "schema": {
@@ -5349,7 +5878,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Creates an RFQ for the authenticated account.\n\nRFQ creation is asynchronous. Subscribe to the private WebSocket channel\n`rfq` before sending the request. A successful HTTP response is `202 Accepted`\nand contains a Paradex `request_id`; it confirms only that the command was\nqueued. The later WebSocket `RESULT` event with the same `request_id` reports\nwhether the venue accepted the command. On success, the event's top-level\n`rfq_id` is the venue-issued identifier used by the read, execute, cancel, and\nfiltered-subscription APIs.\n\nThe request accepts up to 25 legs. It must contain at least one strategy leg,\nrepresented by omitting `price`. At least one strategy leg must have\n`side=BUY`, and at least one must have `ratio=1`. A hedge leg is marked by\nany strictly positive `price`; the value is ignored and the leg is fixed at the\nmarket's mark price when the RFQ is created, rounded to the nearest price\nincrement. A mark below half an increment is rejected. All quantities and\nratios are positive decimal strings. Every leg market must exist on Paradex and\nbe available for RFQ. The strategy quantity must be at least the largest\nminimum block size among its strategy legs.\n\nThe optional `side` commits the RFQ to one direction of the strategy, `BUY`\nor `SELL`, read the same way as a leg's `side`. Omitting it leaves the RFQ\ntwo-way. Makers always quote both directions either way; what the commitment\nchanges is the taker's own side. A committed RFQ may only be executed in that\ndirection, an execute on the other one is rejected, and the collateral held\nagainst it covers that direction alone instead of the more expensive of the\ntwo. So committing is cheaper for a taker who already knows which way they are\ngoing.\n\nAn account may hold only one two-way RFQ open at a time, and any number of\ncommitted ones up to a total limit. An RFQ stays open until the venue closes\nit. Cancelling is what closes it, but the cancellation is asynchronous: an\naccount is normally free to create its next two-way RFQ once the WebSocket\n`RESULT` event for the cancel reports success, not when the cancel request is\nsent. A create issued before that, or immediately after it, may be rejected by\na `RESULT` event saying the account already has an RFQ open, and can be\nretried.\n\nThe platform selects eligible counterparties; a client-supplied\n`counterparties` value is ignored. The optional `strategy` field is a draft\nlabel and is not sent to the venue.\n\nThe optional `max_slippage` sets the collateral held against this RFQ while it\nis open, as a fraction of the underlying's spot price. It replaces the\nconfigured bound, must be greater than zero and at most 1, and applies to every\nunderlying the strategy touches; the market's own price band caps it, so a value\nbeyond the band holds no more. A wider value holds more collateral.\n\nIt does **not** limit the price this RFQ may execute at. A quote worse than it\nmay still be executed: what the execution actually costs is charged against the\naccount at that point, so it is accepted while the account meets its margin\nrequirement at the agreed price. The market's price band is what bounds the\nexecution, applied to the resulting trade.\n\nValidation or risk-check failures that occur after queueing are reported by\nthe WebSocket `RESULT` event. Its `result.allowed_side` is the direction the RFQ\nwas accepted for: the committed `side` when the request carried one, `TWO_WAY`\nwhen it did not, and `BUY` or `SELL` when a two-way request was accepted for one\ndirection only because the account cannot sustain the other.\n\n`result.allowed_side` is what the commitment and the reserve above are stated\nin, so it, and not the `side` that was sent, is the answer to read. Where\nParadex does not risk-check the create it is empty, and a `side` sent with that\nrequest commits nothing: the RFQ is two-way, and either direction may be\nexecuted.\n",
+        "description": "Creates an RFQ for the authenticated account.\n\nRFQ creation is asynchronous. Subscribe to the private WebSocket channel\n`rfq` before sending the request. A successful HTTP response is `202 Accepted`\nand contains a Paradex `request_id`; it confirms only that the command was\nqueued. The later WebSocket `RESULT` event with the same `request_id` reports\nwhether the venue accepted the command. On success, the event's top-level\n`rfq_id` is the venue-issued identifier used by the read, execute, cancel, and\nfiltered-subscription APIs.\n\nThe request accepts up to 25 legs. It must contain at least one strategy leg,\nrepresented by omitting `price`. At least one strategy leg must have\n`side=BUY`, and at least one must have `ratio=1`. A hedge leg is marked by\nany strictly positive `price`; the value is ignored and the leg is fixed at the\nmarket's mark price when the RFQ is created, rounded to the nearest price\nincrement. A mark below half an increment is rejected. All quantities and\nratios are positive decimal strings. Every leg market must exist on Paradex and\nbe available for RFQ. The strategy quantity must be at least the largest\nminimum block size among its strategy legs.\n\nThe optional `side` commits the RFQ to one direction of the strategy, `BUY`\nor `SELL`, read the same way as a leg's `side`. Omitting it leaves the RFQ\ntwo-way. Makers always quote both directions either way; what the commitment\nchanges is the taker's own side. A committed RFQ may only be executed in that\ndirection, an execute on the other one is rejected, and the collateral held\nagainst it covers that direction alone instead of the more expensive of the\ntwo. So committing is cheaper for a taker who already knows which way they are\ngoing.\n\nAn account may hold only one two-way RFQ open at a time, and any number of\ncommitted ones up to a total limit. An RFQ stays open until the venue closes\nit. Cancelling is what closes it, but the cancellation is asynchronous: an\naccount is normally free to create its next two-way RFQ once the WebSocket\n`RESULT` event for the cancel reports success, not when the cancel request is\nsent. A create issued before that, or immediately after it, may be rejected by\na `RESULT` event saying the account already has an RFQ open, and can be\nretried.\n\nThe platform selects eligible counterparties; a client-supplied\n`counterparties` value is ignored. The optional `strategy` field is a draft\nlabel and is not sent to the venue.\n\nThe optional `max_slippage` sets the collateral held against this RFQ while it\nis open, as a fraction of the underlying's spot price. It replaces the\nconfigured bound, must be greater than zero and at most 1, and applies to every\nunderlying the strategy touches; the market's own price band caps it, so a value\nbeyond the band holds no more. A wider value holds more collateral.\n\nIt does **not** limit the price this RFQ may execute at. A quote worse than it\nmay still be executed: what the execution actually costs is charged against the\naccount at that point, so it is accepted while the account meets its margin\nrequirement at the agreed price. The market's price band is what bounds the\nexecution, applied to the resulting trade.\n\nValidation or risk-check failures that occur after queueing are reported by\nthe WebSocket `RESULT` event. Its `result.allowed_side` is the direction the RFQ\nwas accepted for: the committed `side` when the request carried one, `TWO_WAY`\nwhen it did not, and `BUY` or `SELL` when a two-way request was accepted for one\ndirection only because the account cannot sustain the other.\n\n`result.allowed_side` is what the commitment and the reserve above are stated\nin, so it, and not the `side` that was sent, is the answer to read. Where\nParadex does not risk-check the create it is empty, and a `side` sent with that\nrequest commits nothing: the RFQ is two-way, and either direction may be\nexecuted.\n\nWhile the RFQ venue is `AVAILABLE_CANCEL_ONLY` or `UNAVAILABLE` for Paradex,\nthe request is rejected with `400` and error `RFQ_VENUE_UNAVAILABLE`. The\ncurrent state is readable at `GET /rfqs/platform-state`.\n\nRFQ access must be enabled for the account first, with\n`POST /account/paradigm/enable` and a main-key token. Until it is, the request\nis rejected with `403` and error `RFQ_NOT_ENABLED`.\n",
         "tags": [
           "Rfqs"
         ],
@@ -5398,7 +5927,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "REQUEST_NOT_ALLOWED: a session token; RFQ_NOT_ENABLED: RFQ is not enabled for the account",
             "content": {
               "application/json": {
                 "schema": {
@@ -5468,16 +5997,6 @@
                 }
               }
             }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/responses.ApiError"
-                }
-              }
-            }
           }
         }
       },
@@ -5527,16 +6046,6 @@
           },
           "401": {
             "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/responses.ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -5596,16 +6105,6 @@
               }
             }
           },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/responses.ApiError"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Not Found",
             "content": {
@@ -5626,7 +6125,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Returns the market symbols currently available for RFQ.\n\nNot every listed Paradex market can be quoted as an RFQ: the venue quotes only\nthe instruments it lists for the Paradex venue, and a create naming any other\nmarket is rejected with a validation error. This endpoint is that set, so a\nclient can stop offering markets a create would reject on their name instead of\ndiscovering the difference after the user has already sized a structure.\n\nMembership is necessary but not sufficient. A create additionally checks that a\nhedge leg's price sits on the instrument's tick and that the strategy quantity\nmeets its minimum block size, so a market listed here can still be rejected on\nthose grounds.\n\n`markets_info` carries one record per market: its `symbol` and the venue's\nown `venue_size_increment`, the step the RFQ quantity must be a multiple of,\nso a client can size on the right grid as the user types. These are the venue\ninstrument's grids, not the Paradex market's own increments: the two differ,\nand quantities are validated against the venue's.\nA quantity has to satisfy both grids, so combine them with their least\ncommon multiple rather than by taking the larger: the two coincide only when\none divides the other, which holds for the powers of ten Paradex lists today\nbut is not guaranteed of venue data. Neither grid is reliably the coarser\none. Where they are coprime the combined step can exceed both (0.001 and\n0.0025 give 0.005), which is correct: a quantity off either grid is\nrejected by one side or the other.\n\nThe combined step and the minimum block size constrain different things and\nboth always apply, so neither overrides the other. The step says which\nquantities are legal, the block size sets a floor, and the smallest quotable\nsize is simply the first step at or above that floor. There is always one, so\nthe two can never be mutually unsatisfiable.\n\n`venue_size_increment` is empty when the venue reports no usable grid for\nthat market, or while an older service is still deployed. Read an empty one\nas \"unknown\" and do not fall back to the market's own increment alone, since\na size legal on the order book can still be rejected by the venue.\n`POST /rfqs` validates the quantity against the venue grid and rejects an\noff-grid size before the RFQ is created, so that check remains the authority\nwhatever a client sizes on.\n\n`markets` repeats the same symbols in the same order and is **deprecated**:\nit stays only until every client reads `markets_info`, and new integrations\nshould ignore it.\n\nThe set is served from a periodically refreshed snapshot, so a market listed by\nthe venue moments ago may take up to one refresh interval to appear here.\n\n`markets` is never an empty list: a caller cannot tell \"the venue quotes\nnothing\" from \"this read is unavailable\", so a degraded or empty snapshot is\nreported as `503` instead. (`venue_size_increments` may legitimately be\n`{}` — an older service reports no grids at all.) Treat any failure as\n\"unknown\" and fall back to offering every market — the create remains\nauthoritative.\n",
+        "description": "Returns the market symbols currently available for RFQ.\n\nNot every listed Paradex market can be quoted as an RFQ: the venue quotes only\nthe instruments it lists for the Paradex venue, and a create naming any other\nmarket is rejected with a validation error. This endpoint is that set, so a\nclient can stop offering markets a create would reject on their name instead of\ndiscovering the difference after the user has already sized a structure.\n\nMembership is necessary but not sufficient. A create additionally checks that a\nhedge leg's price sits on the instrument's tick and that the strategy quantity\nmeets its minimum block size, so a market listed here can still be rejected on\nthose grounds.\n\n`markets_info` carries one record per market: its `symbol` and the venue's\nown `venue_size_increment`, the step the RFQ quantity must be a multiple of,\nso a client can size on the right grid as the user types. On an RFQ whose legs\nspan products, each leg's size (the quantity times its ratio) is held to its\nown `venue_size_increment`, not to the coarsest step across the RFQ. These\nare the venue instrument's grids, not the Paradex market's own increments:\nthe two differ, and quantities are validated against the venue's.\nA quantity has to satisfy both grids, so combine them with their least\ncommon multiple rather than by taking the larger: the two coincide only when\none divides the other, which holds for the powers of ten Paradex lists today\nbut is not guaranteed of venue data. Neither grid is reliably the coarser\none. Where they are coprime the combined step can exceed both (0.001 and\n0.0025 give 0.005), which is correct: a quantity off either grid is\nrejected by one side or the other.\n\nThe combined step and the minimum block size constrain different things and\nboth always apply, so neither overrides the other. The step says which\nquantities are legal, the block size sets a floor, and the smallest quotable\nsize is simply the first step at or above that floor. There is always one, so\nthe two can never be mutually unsatisfiable.\n\n`venue_size_increment` is empty when the venue reports no usable grid for\nthat market. Read an empty one\nas \"unknown\" and do not fall back to the market's own increment alone, since\na size legal on the order book can still be rejected by the venue.\n`POST /rfqs` validates the quantity against the venue grid and rejects an\noff-grid size before the RFQ is created, so that check remains the authority\nwhatever a client sizes on.\n\n`markets` repeats the same symbols in the same order and is **deprecated**:\nit stays only until every client reads `markets_info`, and new integrations\nshould ignore it.\n\nThe set is served from a periodically refreshed snapshot, so a market listed by\nthe venue moments ago may take up to one refresh interval to appear here.\n\n`markets` is never an empty list: a caller cannot tell \"the venue quotes\nnothing\" from \"this read is unavailable\", so a degraded or empty snapshot is\nreported as `503` instead. Treat any failure as\n\"unknown\" and fall back to offering every market — the create remains\nauthoritative.\n",
         "tags": [
           "Rfqs"
         ],
@@ -5663,8 +6162,45 @@
               }
             }
           },
-          "403": {
-            "description": "Forbidden",
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rfqs/platform-state": {
+      "get": {
+        "security": [
+          {
+            "BearerToken": []
+          }
+        ],
+        "description": "Returns whether the RFQ venue currently accepts RFQs from Paradex.\n\n`state` is the one to act on. It is the more restrictive of two venue states,\nboth also returned:\n\n- `platform_state`, the venue's global state, with the scheduled next state\n  in `next_platform_state` taking effect at `next_platform_state_at` (unix\n  milliseconds, `0` when the state is unknown);\n- `venue_state`, the venue's maintenance state for Paradex markets.\n\n| `state` | Create | Execute | Cancel |\n| ------- | ------ | ------- | ------ |\n| `AVAILABLE` | yes | yes | yes |\n| `AVAILABLE_CANCEL_ONLY` | no | no | yes |\n| `UNAVAILABLE` | no | no | only when `platform_state` is not `UNAVAILABLE` |\n| `UNKNOWN` | sent to the venue | sent to the venue | sent to the venue |\n\nA create or an execute refused on the state is answered `400` with error\n`RFQ_VENUE_UNAVAILABLE`. A cancel is always sent to the venue; while\n`platform_state` is `UNAVAILABLE` the venue refuses it, and the WebSocket\n`RESULT` event reports the refusal. `UNKNOWN` means the state could not be\nread recently; requests are then sent to the venue, which answers them through\nthe WebSocket `RESULT` event.\n\nThe state is served from a snapshot refreshed every few seconds, so a change\non the venue appears here after up to one refresh.\n",
+        "tags": [
+          "Rfqs"
+        ],
+        "summary": "Get RFQ venue state",
+        "operationId": "rfq-platform-state",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.RfqPlatformStateResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
@@ -5673,8 +6209,8 @@
               }
             }
           },
-          "503": {
-            "description": "Service Unavailable",
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -5740,16 +6276,6 @@
                 }
               }
             }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/responses.ApiError"
-                }
-              }
-            }
           }
         }
       }
@@ -5761,7 +6287,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Returns live strategy-level and per-leg market data for one RFQ.\n\nThe response contains the best bid and ask, available quantities, mark price,\nacceptable price band, and per-leg market data. Decimal values are encoded as\nstrings. Implied-volatility fields are populated for option legs when supplied\nby the venue.\n\nThe RFQ must be visible to the authenticated account and currently available\nfrom the venue. Unknown, closed, or inaccessible RFQs return `404 Not Found`.\n",
+        "description": "Returns indicative strategy-level and per-leg market data for one RFQ.\n\nThe response contains the best bid and ask, available quantities, mark price,\nacceptable price band, and per-leg market data. Decimal values are encoded as\nstrings. Implied-volatility fields are populated for option legs when supplied\nby the venue.\n\nThe values are indicative. The venue builds the strategy best bid and ask from\nthe order books of the RFQ's legs. Each leg is read on the bid or ask side by\nthe sign of its ratio, and the quantity is the strategy size the thinnest leg\nallows: that leg's depth divided by the absolute value of its ratio, rounded\ndown to its size increment. When the venue nets hedge legs into the strategy,\nthey enter the bid, ask and band at their fixed price and the mark at the\nperpetual's mark, and `legs` does not list them.\n\nThese values are not maker quotes, and an execute at one of these prices\nfills only if a maker quote crosses it: executes match maker quotes, not the\nleg books.\n\nTo execute, use `best_executable_ask_price` (to buy) or\n`best_executable_bid_price` (to sell). Each is the best open maker quote on\nthat side, with its quantity in `best_executable_ask_quantity` and\n`best_executable_bid_quantity`, so an execute at that price or better fills\nagainst it if the quote is still open. They are returned only to the account\nthat created the RFQ, and a side with no open maker quote is omitted. The\nvenue still checks each leg against its price band at execution.\n\nA side with no executable size is omitted (price, quantity and implied\nvolatility), both at the strategy level and on each leg. A strategy side is\nalso omitted when every leg has depth but the thinnest one rounds down to\nzero. An omitted field means \"no value\", never zero.\n\nThe RFQ must be visible to the authenticated account and currently available\nfrom the venue. Unknown, closed, or inaccessible RFQs return `404 Not Found`.\n\nRFQ access must be enabled for the account first, with\n`POST /account/paradigm/enable` and a main-key token. Until it is, the request\nis rejected with `403` and error `RFQ_NOT_ENABLED`.\n",
         "tags": [
           "Rfqs"
         ],
@@ -5810,7 +6336,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "RFQ_NOT_ENABLED: RFQ is not enabled for the account",
             "content": {
               "application/json": {
                 "schema": {
@@ -5839,7 +6365,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Queues a taker limit Fill-or-Kill order against an RFQ.\n\nExecution is asynchronous. Subscribe to the private WebSocket channel `rfq`\nbefore sending the request. A `202 Accepted` response contains a Paradex\n`request_id` and confirms only that the command was queued. The later\nWebSocket `RESULT` event with the same `request_id` reports success or failure;\non success, `result.order_id` is the venue-issued order identifier.\n\n`quantity` must be a positive decimal string. `side` is `BUY` or `SELL`.\n`price` is the signed net strategy price, so zero and negative values are valid\nfor multi-leg credit strategies.\n\n`side` must be a direction the RFQ was accepted for, which its create result\nreports as `result.allowed_side`: the direction an RFQ created with a `side` was\ncommitted to, or either direction for a `TWO_WAY` one. An execute on any other\nside is rejected by the `RESULT` event, because the collateral held against the\nRFQ never covered it. An empty `result.allowed_side` is an RFQ Paradex did not\nrisk-check, which holds no such collateral and accepts either direction.\n\nValidation or risk-check failures that occur after queueing are reported by\nthe WebSocket `RESULT` event.\n",
+        "description": "Queues a taker limit Fill-or-Kill order against an RFQ.\n\nExecution is asynchronous. Subscribe to the private WebSocket channel `rfq`\nbefore sending the request. A `202 Accepted` response contains a Paradex\n`request_id` and confirms only that the command was queued. The later\nWebSocket `RESULT` event with the same `request_id` reports success or failure;\non success, `result.order_id` is the venue-issued order identifier.\n\n`quantity` must be a positive decimal string. `side` is `BUY` or `SELL`.\n`price` is the signed net strategy price, so zero and negative values are valid\nfor multi-leg credit strategies.\n\n`side` must be a direction the RFQ was accepted for, which its create result\nreports as `result.allowed_side`: the direction an RFQ created with a `side` was\ncommitted to, or either direction for a `TWO_WAY` one. An execute on any other\nside is rejected by the `RESULT` event, because the collateral held against the\nRFQ never covered it. An empty `result.allowed_side` is an RFQ Paradex did not\nrisk-check, which holds no such collateral and accepts either direction.\n\nValidation or risk-check failures that occur after queueing are reported by\nthe WebSocket `RESULT` event.\n\nWhile the RFQ venue is `AVAILABLE_CANCEL_ONLY` or `UNAVAILABLE` for Paradex,\nthe request is rejected with `400` and error `RFQ_VENUE_UNAVAILABLE`. The\ncurrent state is readable at `GET /rfqs/platform-state`.\n\nRFQ access must be enabled for the account first, with\n`POST /account/paradigm/enable` and a main-key token. Until it is, the request\nis rejected with `403` and error `RFQ_NOT_ENABLED`.\n",
         "tags": [
           "Rfqs"
         ],
@@ -5899,7 +6425,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "REQUEST_NOT_ALLOWED: a session token; RFQ_NOT_ENABLED: RFQ is not enabled for the account",
             "content": {
               "application/json": {
                 "schema": {
@@ -6213,16 +6739,6 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal Server Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/responses.ApiError"
-                }
-              }
-            }
           }
         }
       }
@@ -6377,6 +6893,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/responses.SystemStateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/system/stats": {
+      "get": {
+        "description": "Get exchange-wide stats for Paradex\n\n## Response\n\n```json\n{\"lifetime_volume\": \"238214593201.52\"}\n```\n\n- `lifetime_volume`: USD volume traded on every market ever listed, expired\n  and delisted markets included\n\nThe figure is refreshed about once an hour and cached for an hour on top of\nthat, so it can be up to two hours old; polling faster returns the same value.\n",
+        "tags": [
+          "System"
+        ],
+        "summary": "Get exchange stats",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.SystemStatsResponse"
                 }
               }
             }
@@ -6911,7 +7448,13 @@
               }
             }
           }
-        }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
       }
     },
     "/v2/onboarding": {
@@ -6978,7 +7521,899 @@
               }
             }
           }
-        }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      }
+    },
+    "/v2/passkeys": {
+      "get": {
+        "security": [
+          {
+            "BearerToken": []
+          }
+        ],
+        "description": "The account's passkeys, revoked ones included, newest first. The owner's main-key session sees every passkey; a session a passkey opened sees that passkey only.",
+        "tags": [
+          "Passkeys"
+        ],
+        "summary": "List passkeys",
+        "operationId": "passkeys-list",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/responses.APIResults"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/responses.PasskeyResp"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      },
+      "post": {
+        "description": "Registers a passkey that can open trading sessions on the account without a\nwallet, within a ceiling the account owner signs once. A passkey is never the\naccount's login or owner: its sessions can trade within the ceiling but can\nnever withdraw or transfer funds, approve a builder, change the ceiling or\nregister another passkey.\n\n`grant` is the `PasskeyGrant` message exactly as signed, with its camelCase\nfield names. EVM-owned accounts sign it as EIP-712 (`signature_type`\n`eip712`, with the wallet's current chain as `signature_chain_id`);\nStark-owned accounts sign it as SNIP-12 (`snip12`) with their main key.\n`credential` is the `navigator.credentials.create` response to a\n`registration` challenge, and must be the credential the grant names.\n\nPasskeys cover the main account only. A passkey's ceiling allows the\n`trade`, `trade:rfq` and `account:settings` scopes, sessions of at most 7\ndays (24 hours by default) and at most 5 live sessions at once; the passkey\nitself expires after at most 180 days. Every ceiling limit is stated, as a positive\nnumber or `none`, and `markets` lists symbols or is `[\"*\"]`. A number is\naccepted only for the limits the server enforces; every other limit must be\n`none`, and `markets` `[\"*\"]`. Limits are shared by every session the passkey\nopens.\n\n| Error | Meaning |\n| --- | --- |\n| `INVALID_SIGNATURE` | The signature is not the account owner's, or does not match `signature_type`. |\n| `GRANT_EXPIRED` | `expiresAt` has passed, or `issuedAt` is outside the accepted window. |\n| `INVALID_ENVIRONMENT` | The grant is for another environment. |\n| `INVALID_CHAIN` | The grant is for another Paradex chain. |\n| `SCOPE_NOT_ALLOWED` | The ceiling lists a scope a passkey may not carry. |\n| `LIMIT_INVALID` | A limit is malformed, not `none` where the server does not enforce it, or over the server ceiling, or the passkey expiry is too long. |\n| `INVALID_GRANT` | The grant is malformed, or its session length or session count is over the cap. |\n| `ACCOUNT_NOT_ELIGIBLE` | The account is not a main account, or the ceiling lists subaccounts. |\n| `ETHEREUM_ADDRESS_BLOCKED` | The account is blocked. |\n| `INVALID_PASSKEY_CREDENTIAL` | The WebAuthn response is invalid or is not the credential the grant names. |\n| `PASSKEY_ORIGIN_NOT_ALLOWED` | The page origin is not allowed for the rpId. |\n| `PASSKEY_RP_ID_NOT_ALLOWED` | The rpId is not allowed. |\n| `PASSKEY_CHALLENGE_INVALID` | The challenge is unknown, expired or already used. |\n| `PASSKEY_ALREADY_REGISTERED` | The credential, or the grant's nonce, is already registered. |\n| `PASSKEYS_DISABLED` | Passkeys are not enabled for this account. |\n| `SESSIONS_DISABLED` | Sessions are not enabled for this account. |\n",
+        "tags": [
+          "Passkeys"
+        ],
+        "summary": "Register a passkey",
+        "operationId": "passkeys-register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/requests.RegisterPasskeyRequest"
+              }
+            }
+          },
+          "description": "The signed PasskeyGrant and the WebAuthn registration",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.PasskeyResp"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_SIGNATURE, GRANT_EXPIRED, INVALID_ENVIRONMENT, INVALID_CHAIN, SCOPE_NOT_ALLOWED, LIMIT_INVALID, ACCOUNT_NOT_ELIGIBLE, ETHEREUM_ADDRESS_BLOCKED, INVALID_GRANT, INVALID_PASSKEY_CREDENTIAL, PASSKEY_ORIGIN_NOT_ALLOWED, PASSKEY_RP_ID_NOT_ALLOWED, PASSKEY_CHALLENGE_INVALID, PASSKEY_ALREADY_REGISTERED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "PASSKEYS_DISABLED, SESSIONS_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE: passkey challenges are temporarily unavailable; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      }
+    },
+    "/v2/passkeys/challenge": {
+      "post": {
+        "description": "Issues a single-use challenge for a passkey ceremony. It expires after two\nminutes and is consumed by the first request that uses it.\n\n- `registration`: the challenge for `navigator.credentials.create`, with a\n  new `user_handle` to pass as `user.id` and the `rp_id` to register under.\n  It needs a token the account signed in with its own key (not a session\n  key, subkey or API token), and only registers a passkey on that account.\n  Request a discoverable credential (`residentKey: \"required\"`), user\n  verification, ES256 and attestation `none`.\n- `session`: the nonce to put in a `SessionMint` before signing it with the\n  passkey, and the `rp_id` to pass to `navigator.credentials.get`. It needs\n  no token.\n\n| Error | Meaning |\n| --- | --- |\n| `PASSKEYS_DISABLED` | Passkeys are not enabled for this account (registration). |\n| `SESSIONS_DISABLED` | Sessions are not enabled for this account (registration). |\n",
+        "tags": [
+          "Passkeys"
+        ],
+        "summary": "Get a passkey challenge",
+        "operationId": "passkeys-challenge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/requests.PasskeyChallengeRequest"
+              }
+            }
+          },
+          "description": "What the challenge is for",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.PasskeyChallengeResp"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "registration without a session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "PASSKEYS_DISABLED, SESSIONS_DISABLED, or a registration from a session other than the owner's",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE: passkey challenges are temporarily unavailable; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      }
+    },
+    "/v2/passkeys/sessions": {
+      "post": {
+        "description": "Opens a trading session with a passkey. No token is needed: the passkey's\nWebAuthn assertion is the authentication.\n\n`mint` is the `SessionMint` message exactly as signed, with its camelCase\nfield names; its `nonce` is a `session` challenge. It names neither the\naccount nor the passkey, so a client can call `navigator.credentials.get`\nwith an empty `allowCredentials` and let the user pick any of their\npasskeys. `assertion` is the `navigator.credentials.get` response whose\nchallenge is the SNIP-12 hash of the `SessionMint`, base64url-encoded. Its\ncredential id finds the passkey, the stored public key verifies it, and the\npasskey's grant names the account. Nothing about the account is checked or\nanswered until the assertion verifies; after that the nonce is spent, so a\nrefused mint needs a new challenge.\n\nThe session gets exactly the limits the mint states, each a positive number\nor `none`. A mint stating no limits (every amount `\"\"` and `markets` `[]`)\ngets the ceiling's: its value for each limit the server enforces, and\n`none` (`markets` `[\"*\"]`) for the rest. A number is accepted only for the\nlimits the server enforces; every other limit must be `none`, and `markets`\n`[\"*\"]`, and is not compared with the ceiling. An enforced limit must fit\nthe ceiling the owner granted the passkey: a number at or below a numeric\nceiling or anything under a `none` one, markets within the ceiling's. The\nmint must also stay within the ceiling's scopes and have an expiry no\nlonger than the ceiling's session length. A session that would outlive the\npasskey ends when the passkey expires, and `expires_at` says so. The\npasskey can hold at most its ceiling's number of live sessions. An\n`expiresAt` of `0` asks for the longest session the passkey allows: until\nthe passkey expires or for the ceiling's session length, whichever is\nsooner. The session key can then sign in with `POST /v1/auth`, and the\nsession is revoked with `DELETE /v2/sessions/{grant_id}`. The response\nnames the account, the passkey, who signed its grant\n(`owner_signer_type`, `stark` or `eip191`), the wallet the account was\nopened from (`owner_wallet`, Ethereum or Starknet, empty for none) and\nthe session's limits, which a client that did not know the account can\nremember for its next sign-in.\n\n| Error | Meaning |\n| --- | --- |\n| `MINT_EXCEEDS_CEILING` | A scope, limit or the expiry is outside the passkey's ceiling. |\n| `SESSION_LIMIT_REACHED` | The passkey has its maximum number of live sessions. |\n| `LIMIT_INVALID` | A limit is empty or malformed, not `none` where the server does not enforce it, or `markets` is empty. |\n| `ACCOUNT_NOT_ELIGIBLE` | The mint lists subaccounts, or the account cannot hold sessions. |\n| `ETHEREUM_ADDRESS_BLOCKED` | The account is blocked. |\n| `PASSKEY_NOT_FOUND` | No passkey with this credential id, or the assertion does not verify against it. |\n| `PASSKEY_NOT_ACTIVE` | The passkey is revoked or expired. |\n| `INVALID_PASSKEY_CREDENTIAL` | The WebAuthn response is invalid. |\n| `PASSKEY_ORIGIN_NOT_ALLOWED` | The page origin is not allowed for the passkey's rpId. |\n| `PASSKEY_RP_ID_NOT_ALLOWED` | The assertion is for another rpId. |\n| `PASSKEY_CHALLENGE_INVALID` | The nonce is unknown, expired or already used, or the assertion is not over this mint. |\n| `PASSKEY_SIGN_COUNT_REGRESSION` | The authenticator's counter went backwards, which can mean a cloned authenticator. |\n| `SESSION_KEY_IN_USE` | The session key is already registered on the account. |\n| `PASSKEYS_DISABLED` | Passkeys are not enabled for this account. |\n| `SESSIONS_DISABLED` | Sessions are not enabled for this account. |\n",
+        "tags": [
+          "Passkeys"
+        ],
+        "summary": "Open a session with a passkey",
+        "operationId": "passkeys-sessions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/requests.MintPasskeySessionRequest"
+              }
+            }
+          },
+          "description": "The SessionMint and the WebAuthn assertion over it",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.PasskeySessionResp"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_GRANT, INVALID_ENVIRONMENT, INVALID_CHAIN, SCOPE_NOT_ALLOWED, LIMIT_INVALID, ACCOUNT_NOT_ELIGIBLE, ETHEREUM_ADDRESS_BLOCKED, MINT_EXCEEDS_CEILING, SESSION_LIMIT_REACHED, SESSION_KEY_IN_USE, NONCE_REUSED, PASSKEY_NOT_ACTIVE, INVALID_PASSKEY_CREDENTIAL, PASSKEY_ORIGIN_NOT_ALLOWED, PASSKEY_RP_ID_NOT_ALLOWED, PASSKEY_CHALLENGE_INVALID, PASSKEY_SIGN_COUNT_REGRESSION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "PASSKEYS_DISABLED, SESSIONS_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PASSKEY_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE: passkey challenges are temporarily unavailable; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      }
+    },
+    "/v2/passkeys/{id}": {
+      "delete": {
+        "security": [
+          {
+            "BearerToken": []
+          }
+        ],
+        "description": "Revokes the passkey, then every session it opened. Callable by the owner's main-key session, or by a session the passkey itself opened. Revoking an already revoked passkey succeeds. Resting orders are kept.",
+        "tags": [
+          "Passkeys"
+        ],
+        "summary": "Revoke a passkey",
+        "operationId": "passkeys-revoke",
+        "parameters": [
+          {
+            "description": "Passkey id",
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      }
+    },
+    "/v2/sessions": {
+      "get": {
+        "security": [
+          {
+            "BearerToken": []
+          }
+        ],
+        "description": "The owner's sessions in every state, newest first, cursor-paginated. Owner's main-key session only.",
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "List sessions",
+        "operationId": "sessions-list",
+        "parameters": [
+          {
+            "description": "Returns the ‘next’ paginated page.",
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Results per page",
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "description": "Only sessions in this state",
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "revoked",
+                "expired"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/responses.PaginatedAPIResults"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/responses.SessionResp"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INVALID_TOKEN_SCOPE (a session), UNAUTHORIZED_ERROR, SESSIONS_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      },
+      "post": {
+        "description": "Opens a session from a grant signed by the account owner. The grant's\nsignature is the authentication, so no token is needed.\n\nThe session key named in the grant can then sign in with `POST /v1/auth`\nfor the granting account and for each listed subaccount, one token per\naccount. A session can trade within its scopes and limits but can never\nwithdraw or transfer funds.\n\n`grant` is the `SessionGrant` message exactly as signed, with its camelCase\nfield names. EVM-owned accounts sign it as EIP-712 (`signature_type`\n`eip712`, with the wallet's current chain as `signature_chain_id`);\nStark-owned accounts sign it as SNIP-12 (`snip12`) with their main key.\nGrants naming a builder are accepted from EVM-owned accounts only.\n\nEvery limit is stated in the grant: a positive decimal, or `none` for no cap.\n`markets` lists at least one market, `*` meaning every permitted market. The\nlimits are stored exactly as signed, with no server defaults. The server\naccepts a number only for the limits it enforces: every other limit must be\n`none`, and `markets` `[\"*\"]`, or the request returns `LIMIT_INVALID`.\nBuilder grants follow the same rules. Where the server caps a limit, a value over\nthe cap, or `none`, returns `LIMIT_INVALID`. A builder `maxFeeRate` of zero,\nwith more than 8 decimal places, or over the server cap returns\n`INVALID_GRANT`. A grant naming a builder from an account that cannot\napprove builders yet returns `BUILDER_CODES_NOT_ENABLED`.\n\nA grant from a wallet with no Paradex account opens the account and its first\nsession in one call. The account is deployed when it is first funded. It takes\nthe checks onboarding takes, so it can also answer the onboarding errors below,\nand it lists no subaccounts. `referral_code`, `marketing_code` and `utm` work\nas on `POST /v2/onboarding` and are read only for such a request; they are not\npart of what the wallet signs, so a grant naming a builder ignores them. A\n`PARADEX-PRIVY-ACCESS-TOKEN` header skips the balance check for a verified Privy\nuser's wallet, and opens the account when the limit on new accounts would\notherwise answer `ONBOARDING_RATE_LIMITED`. Contract wallets cannot open an\naccount this way.\n\nEach grant can be used once: resubmitting it, or another grant with the same\nnonce, returns `NONCE_REUSED`. Every grant needs a fresh session key: a key\nonce used by a session, even one revoked or expired, returns\n`SESSION_KEY_IN_USE`. The grant must use the field names exactly as defined,\neach once per object, or it returns `INVALID_GRANT`. A grant that names a\nbuilder also records the builder approval for every listed account; revoking\nthe session later does not revoke that approval.\n\n| Error | Meaning |\n| --- | --- |\n| `INVALID_SIGNATURE` | The signature is not the account owner's (a contract wallet's never is), does not match `signature_type`, or names an account that cannot be verified. |\n| `GRANT_EXPIRED` | `expiresAt` has passed, or `issuedAt` is outside the accepted window. |\n| `INVALID_ENVIRONMENT` | The grant is for another environment. |\n| `INVALID_CHAIN` | The grant is for another Paradex chain. |\n| `SCOPE_NOT_ALLOWED` | A scope is unknown, reserved, or not allowed with a builder. |\n| `LIMIT_INVALID` | A limit is malformed, missing, not `none` where the server does not enforce it, over the server ceiling, or the expiry is longer than allowed. |\n| `NONCE_REUSED` | The grant or its nonce was already used. |\n| `ACCOUNT_NOT_ELIGIBLE` | The account or a listed subaccount cannot hold sessions. |\n| `INVALID_GRANT` | The grant does not match the `SessionGrant` schema, or its builder `maxFeeRate` is zero, has more than 8 decimal places or is over the cap. |\n| `SESSION_KEY_IN_USE` | The session key is, or was, a key of a listed account. |\n| `SESSION_LIMIT_REACHED` | The account holds the maximum number of active sessions; revoke one first. |\n| `BUILDER_APPROVAL_LIMIT_REACHED` | A listed account holds the maximum number of live builder approvals. |\n| `BUILDER_APPROVAL_STALE` | The builder approval was revoked after this grant was signed, or the grant would change the terms a live session with this builder runs on; revoke the approval first or sign a new grant. |\n| `SESSIONS_DISABLED` | Sessions are not enabled for this account. |\n| `BUILDER_CODES_NOT_ENABLED` | The grant names a builder and builder approvals are not enabled for this account. |\n| `INVALID_MARKETING_CODE` | The grant would open an account and `marketing_code` is not a known code. |\n| `INVALID_REQUEST_PARAMETER` | The grant would open an account and `marketing_code` is not `campaign:code`, or `utm` lacks `source` or `campaign`. |\n| `INSUFFICIENT_MIN_CHAIN_BALANCE` | The grant would open an account and the wallet does not hold the minimum balance. |\n| `ETHEREUM_ADDRESS_BLOCKED` | The account is blocked, or the grant would open an account and the wallet failed screening. |\n| `PARENT_ADDRESS_ALREADY_ONBOARDED` | The wallet that signed already owns a different account. |\n| `ONBOARDING_RATE_LIMITED` | 429: too many new accounts; try again later, or send a Privy token for the wallet. |\n",
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "Open a session",
+        "operationId": "sessions-create",
+        "parameters": [
+          {
+            "description": "Used only when the grant opens a new account: a Privy token for the signing wallet skips the balance check, and opens the account when the limit on new accounts would otherwise refuse it",
+            "name": "PARADEX-PRIVY-ACCESS-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/requests.CreateSessionRequest"
+              }
+            }
+          },
+          "description": "The signed grant",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.CreateSessionResp"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_SIGNATURE, GRANT_EXPIRED, INVALID_ENVIRONMENT, INVALID_CHAIN, SCOPE_NOT_ALLOWED, LIMIT_INVALID, NONCE_REUSED, ACCOUNT_NOT_ELIGIBLE, INVALID_GRANT, SESSION_KEY_IN_USE, SESSION_LIMIT_REACHED, BUILDER_APPROVAL_LIMIT_REACHED, BUILDER_APPROVAL_STALE, and when the grant opens a new account INVALID_MARKETING_CODE, INVALID_REQUEST_PARAMETER, INSUFFICIENT_MIN_CHAIN_BALANCE, ETHEREUM_ADDRESS_BLOCKED, PARENT_ADDRESS_ALREADY_ONBOARDED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SESSIONS_DISABLED, BUILDER_CODES_NOT_ENABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ONBOARDING_RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      },
+      "delete": {
+        "security": [
+          {
+            "BearerToken": []
+          }
+        ],
+        "description": "Owner's main-key session only. Each session's websocket connections are closed, and its TWAPs and untriggered stops cancelled.",
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "Revoke all sessions",
+        "operationId": "sessions-revoke-all",
+        "parameters": [
+          {
+            "description": "Also cancel the sessions' resting orders.",
+            "name": "cancel_orders",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INVALID_TOKEN_SCOPE (a session), UNAUTHORIZED_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      }
+    },
+    "/v2/sessions/{grant_id}": {
+      "get": {
+        "security": [
+          {
+            "BearerToken": []
+          }
+        ],
+        "description": "Readable by the owner's main-key session or by the session's own tokens.",
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "Get a session",
+        "operationId": "sessions-get",
+        "parameters": [
+          {
+            "description": "Grant id",
+            "name": "grant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.SessionResp"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      },
+      "delete": {
+        "security": [
+          {
+            "BearerToken": []
+          }
+        ],
+        "description": "Callable by the owner's main-key session or by the session itself (sign-out). Another session on one of its accounts gets 403; any other caller 404. Revoking an already revoked session succeeds.",
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "Revoke a session",
+        "operationId": "sessions-revoke",
+        "parameters": [
+          {
+            "description": "Grant id",
+            "name": "grant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Also cancel the session's resting orders. Its TWAPs and untriggered stops are cancelled on an owner revoke; a session without a builder revoking itself (sign-out) leaves them working unless this is set.",
+            "name": "cancel_orders",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      }
+    },
+    "/v2/sessions/{grant_id}/ip-allowlist": {
+      "put": {
+        "security": [
+          {
+            "BearerToken": []
+          }
+        ],
+        "description": "Owner's main-key session only. Replaces the list on every account the session covers; allowed_cidrs is required, and an empty list lifts the restriction. Requests made with the session, and its sign-ins, from an IP outside a non-empty list are refused: 403 IP_NOT_ALLOWED over REST, permission denied over the websocket. Takes effect within seconds. Open websockets from an IP outside a non-empty list are closed with code 4035, which runs their cancel-on-disconnect. A 5xx means the list may be stored but not announced; repeat the request.",
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "Set a session's IP allowlist",
+        "operationId": "sessions-set-ip-allowlist",
+        "parameters": [
+          {
+            "description": "Grant id",
+            "name": "grant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/requests.UpdateAllowedCIDRs"
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.SessionResp"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST_PARAMETER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INVALID_TOKEN_SCOPE (a session), UNAUTHORIZED_ERROR, SESSIONS_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      }
+    },
+    "/v2/sessions/{grant_id}/status": {
+      "get": {
+        "description": "No authentication. Answers only whether the session is active, revoked or expired.",
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "Get a session's state",
+        "operationId": "sessions-status",
+        "parameters": [
+          {
+            "description": "Grant id",
+            "name": "grant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.SessionStatusResp"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
       }
     },
     "/vaults": {
@@ -7038,7 +8473,12 @@
         }
       },
       "post": {
-        "description": "Create a new vault by providing deployment parameters.Current user will\nbe set as owner of the account and a new sub-account will be deployed as\nvault operator.\n",
+        "security": [
+          {
+            "BearerToken": []
+          }
+        ],
+        "description": "Create a new vault by providing deployment parameters.Current user will\nbe set as owner of the account and a new sub-account will be deployed as\nvault operator.\n\nTo create a Starknet vault operator, send the vault owner's main-key\nsession JWT as the bearer token. Subkey, readonly and RPC tokens do not\nprove ownership. A request without that token is rejected with\n`VAULT_OPERATOR_OWNER_PROOF_REQUIRED`.\n",
         "tags": [
           "Vaults"
         ],
@@ -7342,7 +8782,7 @@
     },
     "/vaults/history": {
       "get": {
-        "description": "Get PnL and Account value historical timeseries for the given vault.\n",
+        "description": "Get PnL and Account value historical timeseries for the given vault.\n\n`type=price` is the vault's share price, so it is refused with a 400 when\n`strategy` is set.\n",
         "tags": [
           "Vaults"
         ],
@@ -8142,12 +9582,12 @@
             "example": 10
           },
           "margin_type": {
-            "description": "Margin type (CROSS or ISOLATED)",
+            "description": "Margin type: CROSS (ISOLATED is not supported)",
             "type": "string",
             "example": "CROSS"
           },
           "on_behalf_of_account": {
-            "description": "Specify sub-account ID to set margin for, if not provided, it will be the main account itself",
+            "description": "Existing isolated account whose leverage to set, at ISOLATED margin",
             "type": "string",
             "example": "0x1234567890abcdef"
           }
@@ -8292,7 +9732,7 @@
             "example": "BTC-USD-PERP"
           },
           "on_behalf_of_account": {
-            "description": "ID corresponding to the configured isolated margin account. Only for isolated margin orders",
+            "description": "Not supported: a non-empty value is rejected, since isolated margin accounts accept reduce-only orders only and algo orders cannot be reduce-only",
             "type": "string",
             "example": "0x1234567890abcdef"
           },
@@ -8436,12 +9876,12 @@
             ]
           },
           "price": {
-            "description": "Agreed price for this trade (empty if requiring offers)",
+            "description": "Agreed price for this trade. Required when both maker_order and taker_order are set, may be empty on a trade requiring offers",
             "type": "string",
             "example": "30000.00"
           },
           "size": {
-            "description": "Agreed size for this trade (empty if requiring offers)",
+            "description": "Agreed size for this trade. Required when both maker_order and taker_order are set, may be empty on a trade requiring offers",
             "type": "string",
             "example": "10.5"
           },
@@ -8533,6 +9973,73 @@
           }
         }
       },
+      "requests.CreateDepositAddressReq": {
+        "type": "object",
+        "required": [
+          "network"
+        ],
+        "properties": {
+          "network": {
+            "description": "Source network, from GET /deposit-addresses/networks",
+            "type": "string",
+            "example": "base"
+          },
+          "token": {
+            "description": "Token to deposit. Defaults to USDC, the only token accepted",
+            "type": "string",
+            "example": "USDC"
+          }
+        }
+      },
+      "requests.CreateSessionRequest": {
+        "type": "object",
+        "required": [
+          "grant",
+          "signature",
+          "signature_type"
+        ],
+        "properties": {
+          "grant": {
+            "description": "The signed SessionGrant exactly as signed, with its camelCase field names.",
+            "type": "object"
+          },
+          "marketing_code": {
+            "description": "Marketing code of the campaign the owner came through. Used only when this grant opens a new account; not signed.",
+            "type": "string",
+            "example": "abcd:code1"
+          },
+          "referral_code": {
+            "description": "Referral code of the user who referred the owner. Used only when this grant opens a new account; not signed.",
+            "type": "string",
+            "example": "cryptofox8"
+          },
+          "signature": {
+            "description": "The owner's signature: one 0x-hex r||s||v string for eip712; for snip12 the\nstring '[\"0xr\",\"0xs\"]', as orders carry it (a bare [r, s] array is also accepted).",
+            "type": "string"
+          },
+          "signature_chain_id": {
+            "description": "The EIP-712 domain chainId the wallet signed with. Required for eip712, ignored for snip12.",
+            "type": "integer",
+            "example": 1
+          },
+          "signature_type": {
+            "description": "eip712 for EIP-191 (EVM-owned) accounts, snip12 for Stark-owned accounts.",
+            "type": "string",
+            "enum": [
+              "eip712",
+              "snip12"
+            ]
+          },
+          "utm": {
+            "description": "UTM tracking parameters. Used only when this grant opens a new account; not signed.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/requests.Utm"
+              }
+            ]
+          }
+        }
+      },
       "requests.CreateSubkey": {
         "type": "object",
         "required": [
@@ -8577,7 +10084,7 @@
             "example": "0x3d9f2b2e5f50c1aade60ca540368cd7490160f41270c192c05729fe35b656a9"
           },
           "signature": {
-            "description": "Signature from the account's main StarkNet private key over\npedersen_array(account, public_key, signature_timestamp, signature_expiry).\nRequired when the server enforces main-key authorization on subkey\nregistration (feature flag EnableSubkeyRegistrationSignature). Format: [r, s].",
+            "description": "Signature from the account's main StarkNet private key over\npedersen_array(account, public_key, signature_timestamp, signature_expiry).\nRequired unless the main key is a secp256k1 key, which signs with\nevm_signature instead. Format: [r, s].",
             "type": "array",
             "items": {
               "type": "string"
@@ -8749,6 +10256,23 @@
             "type": "string",
             "default": "season3",
             "example": "season3"
+          }
+        }
+      },
+      "requests.MintPasskeySessionRequest": {
+        "type": "object",
+        "required": [
+          "assertion",
+          "mint"
+        ],
+        "properties": {
+          "assertion": {
+            "description": "The PublicKeyCredential JSON from navigator.credentials.get, whose\nchallenge is the SessionMint's SNIP-12 hash.",
+            "type": "object"
+          },
+          "mint": {
+            "description": "The SessionMint exactly as signed, with its camelCase field names. Its\nnonce is a session challenge from POST /v2/passkeys/challenge. It names\nno account or passkey: the assertion's credential id finds the passkey.",
+            "type": "object"
           }
         }
       },
@@ -8946,6 +10470,22 @@
           }
         }
       },
+      "requests.PasskeyChallengeRequest": {
+        "type": "object",
+        "required": [
+          "purpose"
+        ],
+        "properties": {
+          "purpose": {
+            "description": "registration, to register a passkey (needs the owner's session, whose\naccount it is for), or session, to sign a SessionMint with one.",
+            "type": "string",
+            "enum": [
+              "registration",
+              "session"
+            ]
+          }
+        }
+      },
       "requests.PriceKind": {
         "type": "string",
         "enum": [
@@ -8971,6 +10511,42 @@
           },
           "action_version": {
             "type": "string"
+          }
+        }
+      },
+      "requests.RegisterPasskeyRequest": {
+        "type": "object",
+        "required": [
+          "credential",
+          "grant",
+          "signature",
+          "signature_type"
+        ],
+        "properties": {
+          "credential": {
+            "description": "The PublicKeyCredential JSON from navigator.credentials.create.",
+            "type": "object"
+          },
+          "grant": {
+            "description": "The signed PasskeyGrant exactly as signed, with its camelCase field names.",
+            "type": "object"
+          },
+          "signature": {
+            "description": "The owner's signature: one 0x-hex r||s||v string for eip712; for snip12 the\nstring '[\"0xr\",\"0xs\"]', as orders carry it (a bare [r, s] array is also accepted).",
+            "type": "string"
+          },
+          "signature_chain_id": {
+            "description": "The EIP-712 domain chainId the wallet signed with. Required for eip712, ignored for snip12.",
+            "type": "integer",
+            "example": 1
+          },
+          "signature_type": {
+            "description": "eip712 for EIP-191 (EVM-owned) accounts, snip12 for Stark-owned accounts.",
+            "type": "string",
+            "enum": [
+              "eip712",
+              "snip12"
+            ]
           }
         }
       },
@@ -9141,6 +10717,14 @@
             "type": "boolean",
             "example": true
           },
+          "push": {
+            "description": "Native push preferences; only the fields sent change.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/requests.UpdatePushPreferencesRequest"
+              }
+            ]
+          },
           "referral_code": {
             "type": "string",
             "example": "referral_code"
@@ -9208,6 +10792,49 @@
             "type": "boolean",
             "example": true
           },
+          "push": {
+            "description": "Native push preferences; only the fields sent change.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/requests.UpdatePushPreferencesRequest"
+              }
+            ]
+          },
+          "transfers": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "requests.UpdatePushPreferencesRequest": {
+        "type": "object",
+        "properties": {
+          "block_trades": {
+            "type": "boolean",
+            "example": true
+          },
+          "calls": {
+            "description": "Pushes about the Calls the account follows.",
+            "type": "boolean",
+            "example": true
+          },
+          "fills": {
+            "type": "boolean",
+            "example": true
+          },
+          "liquidations": {
+            "type": "boolean",
+            "example": true
+          },
+          "margin": {
+            "type": "boolean",
+            "example": true
+          },
+          "show_amounts": {
+            "description": "Whether alerts may show sizes, prices and amounts on the lock screen.",
+            "type": "boolean",
+            "example": true
+          },
           "transfers": {
             "type": "boolean",
             "example": true
@@ -9235,6 +10862,19 @@
             "description": "New name for the subkey.",
             "type": "string",
             "example": "My Updated Device Name"
+          }
+        }
+      },
+      "requests.UpdateSubkeyBlockTradeSigning": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "description": "Whether the subkey may sign block trades for the account.",
+            "type": "boolean",
+            "example": true
           }
         }
       },
@@ -9404,6 +11044,11 @@
             "type": "string",
             "example": "0x495d2eb5236a12b8b4ad7d3849ce6a203ce21c43f473c248dfd5ce70d9454fa"
           },
+          "archived_at": {
+            "description": "Time the main account archived this sub-account, in unix milliseconds; absent when not archived",
+            "type": "integer",
+            "example": 1681471234972
+          },
           "created_at": {
             "description": "Account creation time",
             "type": "integer",
@@ -9422,6 +11067,11 @@
             "type": "boolean",
             "example": false
           },
+          "is_deployed": {
+            "description": "True once the account's contract is deployed on Paradex Chain and the\naccount is not blocked. False for a main account waiting for its first\ndeposit, whose GET /account summary reads zero with status UNSPECIFIED,\nand for any blocked account (see onboarding_status).",
+            "type": "boolean",
+            "example": true
+          },
           "isolated_market": {
             "description": "Isolated market for the account",
             "type": "string",
@@ -9435,6 +11085,22 @@
               }
             ],
             "example": "main"
+          },
+          "onboarding_status": {
+            "description": "Onboarding state of the account. ONBOARDING means the account exists\nbut its contract is not deployed yet: a new main account's deploy may\nwait for its first deposit. BLOCKED covers every kind of block. Not\nthe margin state, which GET /account returns as status.",
+            "enum": [
+              "ONBOARDING",
+              "ONBOARDED",
+              "ONBOARDING_FAILED",
+              "BLOCKED",
+              "UNKNOWN"
+            ],
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.OnboardingStatus"
+              }
+            ],
+            "example": "ONBOARDED"
           },
           "parent_account": {
             "description": "Starknet address of the parent account",
@@ -9751,6 +11417,11 @@
             "type": "string",
             "example": "104687.8167956"
           },
+          "resync_pause_until": {
+            "description": "System accounts only: Unix ms until which their trader should send nothing, so a reset from chain can apply. Absent otherwise",
+            "type": "integer",
+            "example": 1681471294972
+          },
           "seq_no": {
             "description": "Unique increasing number (non-sequential) that is assigned to this account update. Can be used to deduplicate multiple feeds",
             "type": "integer",
@@ -9762,7 +11433,7 @@
             "example": "USDC"
           },
           "status": {
-            "description": "Status of the acc - like ACTIVE, LIQUIDATION",
+            "description": "Margin state of the account, like ACTIVE or LIQUIDATION. UNSPECIFIED means there is no margin summary yet, as for an account not yet deployed (is_deployed on GET /account/info). Not the onboarding state",
             "type": "string",
             "example": "ACTIVE"
           },
@@ -9775,6 +11446,22 @@
             "description": "Account last updated time",
             "type": "integer",
             "example": 1681471234972
+          },
+          "withdrawal_lock": {
+            "description": "Settlement asset amount reserved for a portfolio margin withdrawal, absent when there is none",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.WithdrawalLockResponse"
+              }
+            ]
+          },
+          "withdrawal_lock_rejection": {
+            "description": "The last withdrawal lock request refused, absent once it is five minutes old",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.WithdrawalLockRejectionResponse"
+              }
+            ]
           }
         }
       },
@@ -10329,7 +12016,7 @@
             "example": "0x123...abc"
           },
           "maker_fill": {
-            "description": "Execution details (if executed)",
+            "description": "Execution details (if executed). Whole only for the fill's owner; anyone else gets id, side, liquidity, market, price, size, created_at, fill_type, account, underlying_price and orderbook_seq_no, with every other field empty",
             "allOf": [
               {
                 "$ref": "#/components/schemas/responses.FillResult"
@@ -10365,7 +12052,7 @@
             "example": "0x456...def"
           },
           "taker_fill": {
-            "description": "Execution details (if executed)",
+            "description": "Execution details (if executed). Whole only for the fill's owner; anyone else gets id, side, liquidity, market, price, size, created_at, fill_type, account, underlying_price and orderbook_seq_no, with every other field empty",
             "allOf": [
               {
                 "$ref": "#/components/schemas/responses.FillResult"
@@ -10518,7 +12205,6 @@
         "enum": [
           "CREATED",
           "OFFER_COLLECTION",
-          "READY_TO_EXECUTE",
           "EXECUTING",
           "PENDING_SETTLEMENT",
           "COMPLETED",
@@ -10528,7 +12214,6 @@
         "x-enum-varnames": [
           "BlockTradeStatusCreated",
           "BlockTradeStatusOfferCollection",
-          "BlockTradeStatusReadyToExecute",
           "BlockTradeStatusExecuting",
           "BlockTradeStatusPendingSettlement",
           "BlockTradeStatusCompleted",
@@ -10627,6 +12312,28 @@
           }
         }
       },
+      "responses.CreateSessionResp": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "description": "Every account the session can trade: the granting account, then its listed subaccounts.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expires_at": {
+            "description": "When the session expires, in milliseconds.",
+            "type": "integer",
+            "example": 1760572800000
+          },
+          "grant_id": {
+            "description": "The grant id: the grant's hash, 0x and 64 hex characters.",
+            "type": "string",
+            "example": "0x5f1c0a4e2b7d9e3f6a8c1b0d2e4f6a8c0b2d4e6f8a0c2e4b6d8f0a2c4e6b8d0f"
+          }
+        }
+      },
       "responses.CreateTokenResponse": {
         "type": "object",
         "properties": {
@@ -10680,6 +12387,268 @@
             "description": "Maintenance Margin Factor",
             "type": "string",
             "example": "0.51"
+          }
+        }
+      },
+      "responses.DepositAddressDetailsResp": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "description": "Paradex account the deposit is credited to",
+            "type": "string",
+            "example": "0x4638e3041366aa71720be63e32e53e1223316c7f"
+          },
+          "address": {
+            "description": "Address on the source network to send the token to",
+            "type": "string",
+            "example": "0x11d88800d97b26212ebab1fe6172f09a7da2982b"
+          },
+          "amount_credited": {
+            "description": "Amount credited to the Paradex account",
+            "type": "string",
+            "example": "99.5"
+          },
+          "amount_received": {
+            "description": "Amount that arrived at the address",
+            "type": "string",
+            "example": "100"
+          },
+          "created_at": {
+            "description": "Creation time in milliseconds",
+            "type": "integer",
+            "example": 1718611654000
+          },
+          "destination_tx_hash": {
+            "description": "Credit on Paradex",
+            "type": "string",
+            "example": "0xdef456"
+          },
+          "expires_at": {
+            "description": "Time in milliseconds at which the address expires if nothing has arrived",
+            "type": "integer",
+            "example": 1718633254000
+          },
+          "fail_reason": {
+            "description": "Why the deposit failed, when it did",
+            "type": "string",
+            "example": "insufficient_funds"
+          },
+          "fee": {
+            "description": "Bridging fee",
+            "type": "string",
+            "example": "0.5"
+          },
+          "id": {
+            "description": "Deposit address ID",
+            "type": "string",
+            "example": "a8d2fe80-ec8c-42f6-9013-3bab21960b69"
+          },
+          "network": {
+            "description": "Source network",
+            "type": "string",
+            "example": "base"
+          },
+          "source_tx_hash": {
+            "description": "Transfer to the address on the source network",
+            "type": "string",
+            "example": "0xabc123"
+          },
+          "status": {
+            "description": "Deposit status",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.DepositAddressStatus"
+              }
+            ],
+            "example": "CREDITED"
+          },
+          "token": {
+            "description": "Token sent",
+            "type": "string",
+            "example": "USDC"
+          }
+        }
+      },
+      "responses.DepositAddressResp": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "description": "Paradex account the deposit is credited to",
+            "type": "string",
+            "example": "0x4638e3041366aa71720be63e32e53e1223316c7f"
+          },
+          "address": {
+            "description": "Address on the source network to send the token to",
+            "type": "string",
+            "example": "0x11d88800d97b26212ebab1fe6172f09a7da2982b"
+          },
+          "avg_completion_time": {
+            "description": "Typical time from sending to credit",
+            "type": "string",
+            "example": "00:01:00"
+          },
+          "created_at": {
+            "description": "Creation time in milliseconds",
+            "type": "integer",
+            "example": 1718611654000
+          },
+          "expires_at": {
+            "description": "Time in milliseconds at which the address expires if nothing has arrived",
+            "type": "integer",
+            "example": 1718633254000
+          },
+          "id": {
+            "description": "Deposit address ID, used to read its status",
+            "type": "string",
+            "example": "a8d2fe80-ec8c-42f6-9013-3bab21960b69"
+          },
+          "max_amount": {
+            "description": "Largest amount accepted in one transfer",
+            "type": "string",
+            "example": "100000"
+          },
+          "min_amount": {
+            "description": "Smallest amount to send. Less may not be credited",
+            "type": "string",
+            "example": "5.27"
+          },
+          "network": {
+            "description": "Source network",
+            "type": "string",
+            "example": "base"
+          },
+          "status": {
+            "description": "Deposit status",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.DepositAddressStatus"
+              }
+            ],
+            "example": "AWAITING_DEPOSIT"
+          },
+          "token": {
+            "description": "Token to send",
+            "type": "string",
+            "example": "USDC"
+          }
+        }
+      },
+      "responses.DepositAddressStatus": {
+        "type": "string",
+        "enum": [
+          "AWAITING_DEPOSIT",
+          "DETECTED",
+          "BRIDGING",
+          "CREDITED",
+          "FAILED",
+          "EXPIRED",
+          "REFUNDED"
+        ],
+        "x-enum-varnames": [
+          "DepositAddressStatusAwaitingDeposit",
+          "DepositAddressStatusDetected",
+          "DepositAddressStatusBridging",
+          "DepositAddressStatusCredited",
+          "DepositAddressStatusFailed",
+          "DepositAddressStatusExpired",
+          "DepositAddressStatusRefunded"
+        ]
+      },
+      "responses.DepositNetwork": {
+        "type": "object",
+        "properties": {
+          "max_amount": {
+            "description": "Largest amount accepted in one transfer",
+            "type": "string",
+            "example": "100000"
+          },
+          "min_amount": {
+            "description": "Smallest amount to send",
+            "type": "string",
+            "example": "5.27"
+          },
+          "network": {
+            "description": "Source network, as passed to POST /deposit-addresses",
+            "type": "string",
+            "example": "base"
+          },
+          "token": {
+            "description": "Token accepted on the network",
+            "type": "string",
+            "example": "USDC"
+          }
+        }
+      },
+      "responses.DepositNetworksResp": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "description": "Networks a deposit address can be requested for",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/responses.DepositNetwork"
+            }
+          }
+        }
+      },
+      "responses.DimeAllocationResp": {
+        "type": "object",
+        "properties": {
+          "addresses": {
+            "description": "Ethereum mainnet wallets holding it",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "0xF1f82188E7D3B54b8872986869D4207F8A78A4F1"
+            ]
+          },
+          "balance": {
+            "description": "Their DIME balance, each wallet floored to whole DIME. Omitted when unavailable",
+            "type": "string",
+            "example": "38000000"
+          },
+          "category": {
+            "description": "Allocation category",
+            "type": "string",
+            "enum": [
+              "DIME_ASSISTANCE_FUND",
+              "PARADIGM_BALANCE_SHEET_BUYBACKS",
+              "LIQUIDITY_PROGRAMS",
+              "TREASURY",
+              "PARADIGM_AND_STRATEGIC_INVESTORS",
+              "ONGOING_COMMUNITY_REWARDS",
+              "CORE_CONTRIBUTORS"
+            ],
+            "example": "TREASURY"
+          }
+        }
+      },
+      "responses.DimeConfigResponse": {
+        "type": "object",
+        "properties": {
+          "allocations": {
+            "description": "The DIME held outside circulation, by category.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/responses.DimeAllocationResp"
+            }
+          },
+          "circulating_supply": {
+            "description": "DIME in circulation: total supply less the allocations' balances, in\nwhole DIME. Omitted when unavailable.",
+            "type": "string",
+            "example": "215000000"
+          },
+          "staked_supply": {
+            "description": "DIME held by the staking contract, including stakes in their unstake\ncooldown. Omitted when unavailable.",
+            "type": "string",
+            "example": "48000000.5"
+          },
+          "total_supply": {
+            "description": "Total DIME supply, in whole DIME.",
+            "type": "string",
+            "example": "1000000000"
           }
         }
       },
@@ -10762,6 +12731,7 @@
           "PROFILE_STATS_NOT_FOUND",
           "INVALID_CHAIN",
           "INVALID_LAYERSWAP_SWAP",
+          "INVALID_DEPOSIT_ADDRESS",
           "SOCIAL_USERNAME_IN_USE",
           "INVALID_OAUTH_REQUEST",
           "RPI_ACCOUNT_NOT_WHITELISTED",
@@ -10774,16 +12744,23 @@
           "ACCOUNT_ALREADY_REFERRED",
           "ONBOARDING_PERIOD_EXPIRED",
           "ONBOARDING_RATE_LIMITED",
+          "RFQ_CREATE_BUDGET_EXCEEDED",
           "SUBACCOUNTS_LIMIT_EXCEEDED",
           "INSUFFICIENT_MIN_CHAIN_BALANCE",
+          "CONTRACT_WALLET_NOT_SUPPORTED",
           "INSUFFICIENT_EVM_BALANCE",
           "PORTFOLIO_MARGIN_ONBOARDING_DISABLED",
           "PORTFOLIO_MARGIN_INVALID_ACCOUNT_KIND",
           "EVM_VAULT_OPERATORS_DISABLED",
+          "VAULT_OPERATOR_OWNER_PROOF_REQUIRED",
+          "PARENT_PROOF_REQUIRED",
+          "STARKNET_PARENT_ONBOARDING_DISABLED",
           "INVALID_EVM_SIGNATURE",
           "EVM_SIGNATURE_VERIFICATION_FAILED",
           "INVALID_SUBKEY",
           "SUBKEY_NOT_ACTIVATABLE",
+          "SUBKEY_REVOKED",
+          "RFQ_NOT_ENABLED",
           "TOKEN_LIMIT_REACHED",
           "INVALID_TOKEN_SCOPE",
           "IP_NOT_ALLOWED",
@@ -10814,9 +12791,44 @@
           "MMP_CONFIG_INVALID",
           "MMP_NOT_ENABLED",
           "MMP_MIN_FREEZE_NOT_ELAPSED",
-          "MMP_NOT_CONFIGURED"
+          "MMP_NOT_CONFIGURED",
+          "RFQ_VENUE_UNAVAILABLE",
+          "ADDRESS_BOOK_ENTRY_NOT_FOUND",
+          "ADDRESS_BOOK_INVALID_LABEL",
+          "ADDRESS_BOOK_OWN_ACCOUNT",
+          "ADDRESS_BOOK_PARADEX_ACCOUNT",
+          "ADDRESS_BOOK_DUPLICATE_ADDRESS",
+          "ADDRESS_BOOK_LIMIT_REACHED",
+          "MARKET_REQUEST_LIMIT_REACHED",
+          "ADDRESS_BOOK_INVALID_CHAIN",
+          "ADDRESS_BOOK_INVALID_ADDRESS",
+          "ADDRESS_BOOK_NOT_PARADEX_ACCOUNT",
+          "ADDRESS_BOOK_REPEATED_IN_IMPORT",
+          "SUBACCOUNT_HAS_FUNDS",
+          "PARENT_ACCOUNT_DEPLOY_FAILED",
+          "INVALID_SIGNATURE",
+          "GRANT_EXPIRED",
+          "INVALID_ENVIRONMENT",
+          "SCOPE_NOT_ALLOWED",
+          "LIMIT_INVALID",
+          "NONCE_REUSED",
+          "ACCOUNT_NOT_ELIGIBLE",
+          "INVALID_GRANT",
+          "SESSION_KEY_IN_USE",
+          "SESSION_LIMIT_REACHED",
+          "BUILDER_APPROVAL_LIMIT_REACHED",
+          "BUILDER_APPROVAL_STALE",
+          "BUILDER_CODES_NOT_ENABLED",
+          "BUILDER_NOT_APPROVED",
+          "BUILDER_FEE_RATE_OVER_APPROVAL",
+          "BUILDER_NOT_ONBOARDED",
+          "SESSIONS_DISABLED",
+          "SESSION_REVOKED",
+          "SESSION_EXPIRED",
+          "LAYERSWAP_ROUTE_UNAVAILABLE"
         ],
         "x-enum-comments": {
+          "ErrorCodeString_EvmVaultOperatorsDisabled": "Deprecated: no longer returned",
           "ErrorCodeString_SignerMismatch": "#nosec G101"
         },
         "x-enum-varnames": [
@@ -10882,6 +12894,7 @@
           "ErrorCodeString_ProfileStatsNotFound",
           "ErrorCodeString_InvalidChain",
           "ErrorCodeString_InvalidLayerswapSwap",
+          "ErrorCodeString_InvalidDepositAddress",
           "ErrorCodeString_SocialUsernameInUse",
           "ErrorCodeString_InvalidOAuthRequest",
           "ErrorCodeString_RPIAccountNotWhitelisted",
@@ -10894,16 +12907,23 @@
           "ErrorCodeString_AccountAlreadyReferred",
           "ErrorCodeString_OnboardingPeriodExpired",
           "ErrorCodeString_OnboardingRateLimited",
+          "ErrorCodeString_RfqCreateBudgetExceeded",
           "ErrorCodeString_SubaccountsLimitExceeded",
           "ErrorCodeString_InsufficientMinChainBalance",
+          "ErrorCodeString_ContractWalletNotSupported",
           "ErrorCodeString_InsufficientEvmBalance",
           "ErrorCodeString_PortfolioMarginOnboardingDisabled",
           "ErrorCodeString_PortfolioMarginInvalidAccountKind",
           "ErrorCodeString_EvmVaultOperatorsDisabled",
+          "ErrorCodeString_VaultOperatorOwnerProofRequired",
+          "ErrorCodeString_ParentProofRequired",
+          "ErrorCodeString_StarknetParentOnboardingDisabled",
           "ErrorCodeString_BadEvmSignature",
           "ErrorCodeString_EvmSigVerificationFailed",
           "ErrorCodeString_InvalidSubkey",
           "ErrorCodeString_SubkeyNotActivatable",
+          "ErrorCodeString_SubkeyRevoked",
+          "ErrorCodeString_RfqNotEnabled",
           "ErrorCodeString_TokenLimitReached",
           "ErrorCodeString_InvalidTokenScope",
           "ErrorCodeString_IPNotAllowed",
@@ -10934,7 +12954,41 @@
           "ErrorCodeString_MmpConfigInvalid",
           "ErrorCodeString_MmpNotEnabled",
           "ErrorCodeString_MmpMinFreezeNotElapsed",
-          "ErrorCodeString_MmpNotConfigured"
+          "ErrorCodeString_MmpNotConfigured",
+          "ErrorCodeString_RfqVenueUnavailable",
+          "ErrorCodeString_AddressBookEntryNotFound",
+          "ErrorCodeString_AddressBookInvalidLabel",
+          "ErrorCodeString_AddressBookOwnAccount",
+          "ErrorCodeString_AddressBookParadexAccount",
+          "ErrorCodeString_AddressBookDuplicateAddress",
+          "ErrorCodeString_AddressBookLimitReached",
+          "ErrorCodeString_MarketRequestLimitReached",
+          "ErrorCodeString_AddressBookInvalidChain",
+          "ErrorCodeString_AddressBookInvalidAddress",
+          "ErrorCodeString_AddressBookNotParadexAccount",
+          "ErrorCodeString_AddressBookRepeatedInImport",
+          "ErrorCodeString_SubaccountHasFunds",
+          "ErrorCodeString_ParentAccountDeployFailed",
+          "ErrorCodeString_InvalidSignature",
+          "ErrorCodeString_GrantExpired",
+          "ErrorCodeString_InvalidEnvironment",
+          "ErrorCodeString_ScopeNotAllowed",
+          "ErrorCodeString_LimitInvalid",
+          "ErrorCodeString_NonceReused",
+          "ErrorCodeString_AccountNotEligible",
+          "ErrorCodeString_InvalidGrant",
+          "ErrorCodeString_SessionKeyInUse",
+          "ErrorCodeString_SessionLimitReached",
+          "ErrorCodeString_BuilderApprovalLimitReached",
+          "ErrorCodeString_BuilderApprovalStale",
+          "ErrorCodeString_BuilderCodesNotEnabled",
+          "ErrorCodeString_BuilderNotApproved",
+          "ErrorCodeString_BuilderFeeRateOverApproval",
+          "ErrorCodeString_BuilderNotOnboarded",
+          "ErrorCodeString_SessionsDisabled",
+          "ErrorCodeString_SessionRevoked",
+          "ErrorCodeString_SessionExpired",
+          "ErrorCodeString_LayerswapRouteUnavailable"
         ]
       },
       "responses.ErrorResponse": {
@@ -11085,6 +13139,11 @@
             "description": "Unique string ID of fill per FillType",
             "type": "string",
             "example": "8615262148007718462"
+          },
+          "leverage": {
+            "description": "Leverage of the account's position when the fill was processed; omitted for spot, options, liquidations and fills before it was recorded. Delivered on the JSON encoding only, not the SBE binary encoding.",
+            "type": "string",
+            "example": "20"
           },
           "liquidity": {
             "description": "Maker or Taker",
@@ -11355,37 +13414,37 @@
         "type": "object",
         "properties": {
           "delta": {
-            "description": "Market Delta",
+            "description": "Market Delta, to 5 decimal places",
             "type": "string",
             "example": "1"
           },
           "gamma": {
-            "description": "Market Gamma",
+            "description": "Market Gamma, to 6 significant digits",
             "type": "string",
             "example": "0.2"
           },
           "rho": {
-            "description": "Market Rho",
+            "description": "Market Rho, to 6 significant digits",
             "type": "string",
             "example": "0.2"
           },
           "theta": {
-            "description": "Market Theta",
+            "description": "Market Theta, to 6 significant digits",
             "type": "string",
             "example": "-0.2"
           },
           "vanna": {
-            "description": "Market Vanna",
+            "description": "Market Vanna, to 6 significant digits",
             "type": "string",
             "example": "0.2"
           },
           "vega": {
-            "description": "Market Vega",
+            "description": "Market Vega, to 6 significant digits",
             "type": "string",
             "example": "0.2"
           },
           "volga": {
-            "description": "Market Volga",
+            "description": "Market Volga, to 6 significant digits",
             "type": "string",
             "example": "0.2"
           }
@@ -11827,6 +13886,11 @@
               }
             ]
           },
+          "fee_provision_rate": {
+            "description": "The rate initial and maintenance margin provision this market's\ntrading fees at, as a fraction of notional. It is the exchange's\nprovisioning ceiling and can be above every rate in fee_config, which\nit overrides for this purpose. Set on every market that is not an\noption; options provision at fee_config's highest rate, with its cap.",
+            "type": "string",
+            "example": "0.00045"
+          },
           "funding_multiplier": {
             "description": "Funding multiplier",
             "type": "number",
@@ -12026,7 +14090,7 @@
           }
         }
       },
-      "responses.MarketSummaryResp": {
+      "responses.MarketSummaryRestResp": {
         "type": "object",
         "properties": {
           "ask": {
@@ -12035,7 +14099,7 @@
             "example": "30130.15"
           },
           "ask_iv": {
-            "description": "Ask implied volatility, for options",
+            "description": "Ask implied volatility, for options, to 5 decimal places",
             "type": "string",
             "example": "0.2"
           },
@@ -12050,7 +14114,7 @@
             "example": "30112.22"
           },
           "bid_iv": {
-            "description": "Bid implied volatility, for options",
+            "description": "Bid implied volatility, for options, to 5 decimal places",
             "type": "string",
             "example": "0.2"
           },
@@ -12074,12 +14138,17 @@
             "example": "29876.3"
           },
           "forward_rate": {
-            "description": "EWMA-smoothed annualized forward rate for dated options",
+            "description": "EWMA-smoothed annualized forward rate for dated options, to 6 decimal places",
             "type": "string",
             "example": "0.05"
           },
+          "funding_interval_minutes": {
+            "description": "Period funding_rate is expressed over, in minutes (8h = 480), on the live summary only. Omitted for markets that do not accrue funding, such as spot and dated options.",
+            "type": "number",
+            "example": 480
+          },
           "funding_rate": {
-            "description": "This raw funding rate corresponds to the actual funding period of the instrument itself. It is not a normalized 8h funding rate.",
+            "description": "This raw funding rate corresponds to the actual funding period of the instrument itself. It is not a normalized 8h funding rate. To 12 decimal places.",
             "type": "string",
             "example": "0.3"
           },
@@ -12097,7 +14166,7 @@
             ]
           },
           "last_iv": {
-            "description": "Last traded price implied volatility, for options",
+            "description": "Last traded price implied volatility, for options, to 5 decimal places",
             "type": "string",
             "example": "0.2"
           },
@@ -12107,7 +14176,7 @@
             "example": "30109.53"
           },
           "mark_iv": {
-            "description": "Mark implied volatility, for options",
+            "description": "Mark implied volatility, for options, to 5 decimal places",
             "type": "string",
             "example": "0.2"
           },
@@ -12121,8 +14190,18 @@
             "type": "string",
             "example": "6100048.3"
           },
+          "open_interest_long": {
+            "description": "Long-side open interest in base currency, always half of open_interest. Perpetual futures only, on the live summary only.",
+            "type": "string",
+            "example": "3050024.15"
+          },
+          "open_interest_short": {
+            "description": "Short-side open interest in base currency, always half of open_interest. Perpetual futures only, on the live summary only.",
+            "type": "string",
+            "example": "3050024.15"
+          },
           "price_change_rate_24h": {
-            "description": "Price change rate in the last 24 hours",
+            "description": "Price change rate in the last 24 hours, to 4 decimal places",
             "type": "string",
             "example": "0.05"
           },
@@ -12208,6 +14287,14 @@
             "type": "boolean",
             "example": true
           },
+          "push": {
+            "description": "Native push preferences with their defaults applied.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.PushPreferencesResp"
+              }
+            ]
+          },
           "transfers": {
             "type": "boolean",
             "example": true
@@ -12224,6 +14311,23 @@
             "type": "string"
           }
         }
+      },
+      "responses.OnboardingStatus": {
+        "type": "string",
+        "enum": [
+          "ONBOARDING",
+          "ONBOARDED",
+          "ONBOARDING_FAILED",
+          "BLOCKED",
+          "UNKNOWN"
+        ],
+        "x-enum-varnames": [
+          "OnboardingStatusOnboarding",
+          "OnboardingStatusOnboarded",
+          "OnboardingStatusOnboardingFailed",
+          "OnboardingStatusBlocked",
+          "OnboardingStatusUnknown"
+        ]
       },
       "responses.OptionCrossMarginParams": {
         "type": "object",
@@ -12548,6 +14652,199 @@
           }
         }
       },
+      "responses.PasskeyCeilingResp": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "description": "The ceiling's limits as the owner signed them (USD decimal strings).",
+            "type": "object"
+          },
+          "max_concurrent_sessions": {
+            "description": "Most live sessions the passkey may hold at once.",
+            "type": "integer",
+            "example": 5
+          },
+          "max_session_ttl": {
+            "description": "Longest session the passkey may open, in seconds.",
+            "type": "integer",
+            "example": 86400
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "trade"
+            ]
+          }
+        }
+      },
+      "responses.PasskeyChallengeResp": {
+        "type": "object",
+        "properties": {
+          "challenge": {
+            "description": "The single-use challenge. For registration it is the WebAuthn\nchallenge (base64url); for a session it is the nonce to put in the\nSessionMint (0x hex).",
+            "type": "string",
+            "example": "3q2-7w"
+          },
+          "expires_at": {
+            "description": "When the challenge expires, in milliseconds.",
+            "type": "integer",
+            "example": 1760000120000
+          },
+          "rp_id": {
+            "description": "The rpId: the one to register the passkey under, or the one to pass to\nnavigator.credentials.get for a session.",
+            "type": "string",
+            "example": "paradex.trade"
+          },
+          "user_handle": {
+            "description": "Registration only: the WebAuthn user.id to pass to\nnavigator.credentials.create, base64url. It is random, never the\naccount address.",
+            "type": "string",
+            "example": "q83vEjRWeJA"
+          }
+        }
+      },
+      "responses.PasskeyResp": {
+        "type": "object",
+        "properties": {
+          "aaguid": {
+            "description": "Authenticator model, for display; may be all zeros.",
+            "type": "string",
+            "example": "fbfc3007-154e-4ecc-8c0b-6e020557d7bd"
+          },
+          "backup_eligible": {
+            "description": "Whether the passkey can be synced (WebAuthn backup eligibility).",
+            "type": "boolean",
+            "example": true
+          },
+          "ceiling": {
+            "$ref": "#/components/schemas/responses.PasskeyCeilingResp"
+          },
+          "created_at": {
+            "description": "Registration time in milliseconds.",
+            "type": "integer",
+            "example": 1760000000000
+          },
+          "credential_id": {
+            "description": "WebAuthn credential id, base64url.",
+            "type": "string",
+            "example": "q83vEjRWeJA"
+          },
+          "expires_at": {
+            "description": "Passkey expiry in milliseconds.",
+            "type": "integer",
+            "example": 1775552000000
+          },
+          "id": {
+            "type": "integer",
+            "example": 42
+          },
+          "label": {
+            "type": "string",
+            "example": "MacBook"
+          },
+          "last_used_at": {
+            "description": "Last session mint in milliseconds; null before the first.",
+            "type": "integer"
+          },
+          "live_sessions": {
+            "description": "Live sessions the passkey has open.",
+            "type": "integer",
+            "example": 1
+          },
+          "revoked_at": {
+            "description": "Revocation time in milliseconds; null while not revoked.",
+            "type": "integer"
+          },
+          "revoked_reason": {
+            "description": "Why the passkey was revoked; omitted while not revoked.",
+            "type": "string",
+            "enum": [
+              "owner",
+              "passkey"
+            ],
+            "example": "owner"
+          },
+          "rp_id": {
+            "type": "string",
+            "example": "paradex.trade"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked",
+              "expired"
+            ],
+            "example": "active"
+          },
+          "synced": {
+            "description": "Whether the passkey is synced across devices (WebAuthn backup state).",
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "responses.PasskeySessionResp": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "description": "The account the passkey opens sessions for, as stored.",
+            "type": "string",
+            "example": "0x1a2b3c"
+          },
+          "accounts": {
+            "description": "Every account the session can trade: the granting account, then its listed subaccounts.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "credential_id": {
+            "description": "The passkey's WebAuthn credential id, base64url.",
+            "type": "string",
+            "example": "q83vEjRWeJA"
+          },
+          "expires_at": {
+            "description": "When the session expires, in milliseconds.",
+            "type": "integer",
+            "example": 1760572800000
+          },
+          "grant_id": {
+            "description": "The grant id: the grant's hash, 0x and 64 hex characters.",
+            "type": "string",
+            "example": "0x5f1c0a4e2b7d9e3f6a8c1b0d2e4f6a8c0b2d4e6f8a0c2e4b6d8f0a2c4e6b8d0f"
+          },
+          "limits": {
+            "description": "The session's limits: the mint's, or the ceiling's when the mint stated none.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.SessionLimitsResp"
+              }
+            ]
+          },
+          "owner_signer_type": {
+            "description": "Who signed the passkey's grant: the account's main Stark key or its\nEVM wallet.",
+            "type": "string",
+            "enum": [
+              "stark",
+              "eip191"
+            ],
+            "example": "eip191"
+          },
+          "owner_wallet": {
+            "description": "The wallet the account was opened from, Ethereum or Starknet: an EVM\nowner signs with it, and a Stark account's key is derived from its\nsignature. Empty for an account with no parent wallet.",
+            "type": "string",
+            "example": "0x5b38da6a701c568545dcfcb03fcb875f56beddc4"
+          },
+          "passkey_expires_at": {
+            "description": "When the passkey itself expires, in milliseconds.",
+            "type": "integer",
+            "example": 1775000000000
+          }
+        }
+      },
       "responses.PortfolioMarginScenarioResp": {
         "type": "object",
         "properties": {
@@ -12685,6 +14982,41 @@
             "description": "Unrealized P&L of the position in the quote asset. Includes the unrealized running funding P&L.",
             "type": "string",
             "example": "-123.23"
+          }
+        }
+      },
+      "responses.PushPreferencesResp": {
+        "type": "object",
+        "properties": {
+          "block_trades": {
+            "type": "boolean",
+            "example": true
+          },
+          "calls": {
+            "description": "Pushes about the Calls the account follows.",
+            "type": "boolean",
+            "example": true
+          },
+          "fills": {
+            "type": "boolean",
+            "example": true
+          },
+          "liquidations": {
+            "type": "boolean",
+            "example": true
+          },
+          "margin": {
+            "type": "boolean",
+            "example": true
+          },
+          "show_amounts": {
+            "description": "Whether alerts may show sizes, prices and amounts on the lock screen.",
+            "type": "boolean",
+            "example": true
+          },
+          "transfers": {
+            "type": "boolean",
+            "example": true
           }
         }
       },
@@ -12883,18 +15215,42 @@
         "type": "object",
         "properties": {
           "best_ask_price": {
+            "description": "Indicative, from the leg books; omitted when the ask side has no executable size",
             "type": "string",
             "example": "50001"
           },
           "best_ask_quantity": {
+            "description": "Strategy size the thinnest leg allows on the ask side: its depth over |ratio|, rounded down to its size increment",
             "type": "string",
             "example": "5"
           },
           "best_bid_price": {
+            "description": "Indicative, from the leg books; omitted when the bid side has no executable size",
             "type": "string",
             "example": "49999"
           },
           "best_bid_quantity": {
+            "description": "Strategy size the thinnest leg allows on the bid side: its depth over |ratio|, rounded down to its size increment",
+            "type": "string",
+            "example": "10"
+          },
+          "best_executable_ask_price": {
+            "description": "Best maker ask on the RFQ: a buy at this price or higher fills; omitted with no ask",
+            "type": "string",
+            "example": "50010"
+          },
+          "best_executable_ask_quantity": {
+            "description": "Quantity of the best maker ask",
+            "type": "string",
+            "example": "5"
+          },
+          "best_executable_bid_price": {
+            "description": "Best maker bid on the RFQ: a sell at this price or lower fills; omitted with no bid",
+            "type": "string",
+            "example": "49990"
+          },
+          "best_executable_bid_quantity": {
+            "description": "Quantity of the best maker bid",
             "type": "string",
             "example": "10"
           },
@@ -12910,6 +15266,7 @@
             }
           },
           "mark_price": {
+            "description": "Strategy mark, from the legs' marks",
             "type": "string",
             "example": "50000"
           },
@@ -13027,6 +15384,76 @@
           }
         }
       },
+      "responses.RfqPlatformStateResult": {
+        "type": "object",
+        "properties": {
+          "next_platform_state": {
+            "description": "The venue's scheduled next global state",
+            "enum": [
+              "AVAILABLE",
+              "AVAILABLE_CANCEL_ONLY",
+              "UNAVAILABLE",
+              "UNKNOWN"
+            ],
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.RfqVenueState"
+              }
+            ],
+            "example": "UNAVAILABLE"
+          },
+          "next_platform_state_at": {
+            "description": "When next_platform_state takes effect, unix milliseconds; 0 when the\nstate is unknown",
+            "type": "integer",
+            "example": 1640995200000
+          },
+          "platform_state": {
+            "description": "The venue's global state",
+            "enum": [
+              "AVAILABLE",
+              "AVAILABLE_CANCEL_ONLY",
+              "UNAVAILABLE",
+              "UNKNOWN"
+            ],
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.RfqVenueState"
+              }
+            ],
+            "example": "AVAILABLE"
+          },
+          "state": {
+            "description": "The state that applies to an RFQ create, execute or cancel: the more\nrestrictive of platform_state and venue_state",
+            "enum": [
+              "AVAILABLE",
+              "AVAILABLE_CANCEL_ONLY",
+              "UNAVAILABLE",
+              "UNKNOWN"
+            ],
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.RfqVenueState"
+              }
+            ],
+            "example": "AVAILABLE"
+          },
+          "venue_state": {
+            "description": "The venue's maintenance state for Paradex markets",
+            "enum": [
+              "AVAILABLE",
+              "AVAILABLE_CANCEL_ONLY",
+              "UNAVAILABLE",
+              "UNKNOWN"
+            ],
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.RfqVenueState"
+              }
+            ],
+            "example": "AVAILABLE"
+          }
+        }
+      },
       "responses.RfqResult": {
         "type": "object",
         "properties": {
@@ -13050,6 +15477,11 @@
           "expires_at": {
             "type": "integer",
             "example": 1640995500000
+          },
+          "filled_quantity": {
+            "description": "Settled size: below quantity after a partial execution, 0 until a trade settles",
+            "type": "string",
+            "example": "4"
           },
           "id": {
             "description": "Venue-issued RFQ id",
@@ -13101,6 +15533,21 @@
           }
         }
       },
+      "responses.RfqVenueState": {
+        "type": "string",
+        "enum": [
+          "AVAILABLE",
+          "AVAILABLE_CANCEL_ONLY",
+          "UNAVAILABLE",
+          "UNKNOWN"
+        ],
+        "x-enum-varnames": [
+          "RfqVenueStateAvailable",
+          "RfqVenueStateCancelOnly",
+          "RfqVenueStateUnavailable",
+          "RfqVenueStateUnknown"
+        ]
+      },
       "responses.RollingDetailsResp": {
         "type": "object",
         "properties": {
@@ -13148,6 +15595,167 @@
           "STPModeExpireTaker",
           "STPModeExpireBoth"
         ]
+      },
+      "responses.SessionBuilderResp": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string",
+            "example": "0x4f3a9c1"
+          },
+          "max_fee_rate": {
+            "description": "Highest fee rate the builder may charge, as a decimal fraction (\"0.0005\" = 5 bps).",
+            "type": "string",
+            "example": "0.0005"
+          },
+          "name": {
+            "description": "The builder's registered name; null when it has none.",
+            "type": "string"
+          }
+        }
+      },
+      "responses.SessionLimitsResp": {
+        "type": "object",
+        "properties": {
+          "daily_notional": {
+            "type": "string",
+            "example": "500000"
+          },
+          "markets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "BTC-USD-PERP"
+            ]
+          },
+          "max_leverage": {
+            "type": "string",
+            "example": "10"
+          },
+          "max_loss": {
+            "type": "string",
+            "example": "5000"
+          },
+          "max_open_notional": {
+            "type": "string",
+            "example": "100000"
+          },
+          "max_order_notional": {
+            "type": "string",
+            "example": "25000"
+          }
+        }
+      },
+      "responses.SessionResp": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allowed_cidrs": {
+            "description": "The owner-set IP allowlist (CIDRs). Requests made with the session,\nand its sign-ins, from any other IP are refused with IP_NOT_ALLOWED.\nEmpty means no restriction. Not part of the signed grant.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "203.0.113.0/24"
+            ]
+          },
+          "builder": {
+            "description": "The approved builder; null for a grant without one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.SessionBuilderResp"
+              }
+            ]
+          },
+          "expires_at": {
+            "description": "Expiry in milliseconds.",
+            "type": "integer",
+            "example": 1760572800000
+          },
+          "grant_id": {
+            "type": "string",
+            "example": "0x5f1c0a4e2b7d9e3f6a8c1b0d2e4f6a8c0b2d4e6f8a0c2e4b6d8f0a2c4e6b8d0f"
+          },
+          "issued_at": {
+            "description": "When the owner signed the grant, in milliseconds.",
+            "type": "integer",
+            "example": 1760000000000
+          },
+          "label": {
+            "description": "The label the front end chose when it asked for the grant.",
+            "type": "string",
+            "example": "My trading app"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/responses.SessionLimitsResp"
+          },
+          "open_order_count": {
+            "description": "Resting orders and untriggered stops this session placed, for display\nonly: a revoke with cancel_orders also ends its TWAPs and open RFQs,\nwhich this leaves out. On the first page of GET /v2/sessions only, for\nan active or revoked session. Omitted for an expired session, on a\nlater page, and whenever the count is unknown (the feature is off for\nthe account, or the orders could not all be read), so a missing count\nnever reads as zero.",
+            "type": "integer",
+            "example": 3
+          },
+          "passkey_credential_id": {
+            "description": "The WebAuthn credential id of the passkey that opened the session, as\nGET /v2/passkeys lists it; omitted for any other source. Revoking that\npasskey revokes the session and stops it opening another.",
+            "type": "string",
+            "example": "q83vEjRWeJA"
+          },
+          "revoked_at": {
+            "description": "Revocation time in milliseconds; 0 while not revoked.",
+            "type": "integer",
+            "example": 0
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "trade"
+            ]
+          },
+          "source": {
+            "description": "What opened the session: an app, a builder, an API client or a passkey.",
+            "type": "string",
+            "enum": [
+              "app",
+              "builder",
+              "api",
+              "passkey"
+            ],
+            "example": "app"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked",
+              "expired"
+            ],
+            "example": "active"
+          }
+        }
+      },
+      "responses.SessionStatusResp": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked",
+              "expired"
+            ],
+            "example": "active"
+          }
+        }
       },
       "responses.ShareRateResp": {
         "type": "object",
@@ -13336,6 +15944,11 @@
               "[\"203.0.113.0/24\"]"
             ]
           },
+          "block_trade_signing_enabled": {
+            "description": "Whether this subkey is enabled for block trade signing (create, offer\nand execute signatures) for its account: it is active, and either the\naccount owner enabled it with the main key or it is the Paradigm RFQ\ndelegation key, which follows its delegation. Always false for pending\nand revoked subkeys.",
+            "type": "boolean",
+            "example": false
+          },
           "created_at": {
             "description": "Subkey creation timestamp (nanoseconds since epoch)",
             "type": "integer",
@@ -13513,6 +16126,16 @@
           }
         }
       },
+      "responses.SystemStatsResponse": {
+        "type": "object",
+        "properties": {
+          "lifetime_volume": {
+            "description": "USD volume traded on every market ever listed, refreshed hourly",
+            "type": "string",
+            "example": "238214593201.52"
+          }
+        }
+      },
       "responses.SystemStatus": {
         "type": "string",
         "enum": [
@@ -13683,14 +16306,16 @@
           "STARKGATE",
           "LAYERSWAP",
           "RHINOFI",
-          "HYPERLANE"
+          "HYPERLANE",
+          "ORBITER"
         ],
         "x-enum-varnames": [
           "TransferBridgeUnspecified",
           "TransferBridgeStarkgate",
           "TransferBridgeLayerswap",
           "TransferBridgeRhinofi",
-          "TransferBridgeHyperlane"
+          "TransferBridgeHyperlane",
+          "TransferBridgeOrbiter"
         ]
       },
       "responses.TransferDirection": {
@@ -14543,6 +17168,60 @@
           },
           "window_all": {
             "type": "string"
+          }
+        }
+      },
+      "responses.WithdrawalLockRejectionResponse": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "description": "Settlement asset amount requested",
+            "type": "string",
+            "example": "1000"
+          },
+          "reason": {
+            "description": "Why the lock was refused",
+            "type": "string",
+            "example": "insufficient free collateral"
+          },
+          "rejected_at": {
+            "description": "Unix seconds",
+            "type": "integer",
+            "example": 1681471234
+          },
+          "request_id": {
+            "description": "The request refused, as returned by POST /account/withdrawal-lock",
+            "type": "string",
+            "example": "1681471234972000001"
+          }
+        }
+      },
+      "responses.WithdrawalLockResponse": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "description": "Settlement asset amount that can be withdrawn or transferred",
+            "type": "string",
+            "example": "1000"
+          },
+          "expires_at": {
+            "description": "Unix seconds after which the lock can no longer be spent",
+            "type": "integer",
+            "example": 1681471534
+          },
+          "request_id": {
+            "description": "The request this lock answers, as returned by POST /account/withdrawal-lock",
+            "type": "string",
+            "example": "1681471234972000001"
+          },
+          "status": {
+            "description": "PENDING until Paraclear holds the lock; withdraw only once ACTIVE",
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACTIVE"
+            ],
+            "example": "ACTIVE"
           }
         }
       },

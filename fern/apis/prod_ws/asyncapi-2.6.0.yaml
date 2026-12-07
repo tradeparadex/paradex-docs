@@ -1,7 +1,7 @@
 asyncapi: 2.6.0
 info:
     title: WebSocket channels
-    version: 1.7.0
+    version: 1.9.1
     description: |
         Channels for real-time updates.
 
@@ -112,7 +112,7 @@ channels:
                     $ref: '#/components/schemas/ResponsesFillResult'
                 summary: Private websocket channel to receive details of fills for specific account
                 description: |-
-                    Subscribe to fill messages for a market
+                    Subscribe to fill messages for a market. Note that `leverage` is carried by the JSON encoding only; the SBE binary encoding of this channel does not carry it.
                     Authenticate the WebSocket session with the `auth` method before subscribing.
         x-fern-display-name: fills.{market_symbol}
     /funding_data.{market_symbol}:
@@ -171,7 +171,7 @@ channels:
                 payload:
                     $ref: '#/components/schemas/ResponsesMarketSummaryResp'
                 summary: Public websocket channel for updates of available markets
-                description: 'Subscribe to market summary messages for specific markets or all markets. Supports markets_summary (all markets) and markets_summary.{market_symbol} (specific market) dot-encoded patterns, plus a scoped mutable-filter mode: subscribe with a `markets` array (present, even empty) to filter to a specific set and change that set in place via modify_subscription without re-subscribing.'
+                description: 'Subscribe to market summary messages for specific markets or all markets. Supports markets_summary (all markets) and markets_summary.{market_symbol} (specific market) dot-encoded patterns, plus a scoped mutable-filter mode: subscribe with a `markets` array (present, even empty) to filter to a specific set and change that set in place via modify_subscription without re-subscribing. A scoped subscription is sent the current summary of each market as it names it, on subscribe and on modify_subscription, then the market''s updates.'
         x-fern-display-name: markets_summary[.{market_symbol}]
     /mmp:
         subscribe:
@@ -289,7 +289,7 @@ channels:
     /order.cancel_all:
         publish:
             summary: Cancel all open orders
-            description: Cancels all open orders for the authenticated account. If market is provided only orders in that market are cancelled.
+            description: Cancels all open orders for the authenticated account. If market is provided only orders in that market are cancelled; if base_asset is provided only orders in the markets of that base asset are cancelled.
             tags:
                 - name: Order Management
             message:
@@ -297,6 +297,10 @@ channels:
                 title: OrderCancel_allRequest
                 payload:
                     properties:
+                        base_asset:
+                            description: If set, only cancel orders in the markets of this base asset (e.g. BTC for the BTC perpetual and all BTC options). Mutually exclusive with market
+                            example: BTC
+                            type: string
                         market:
                             description: If set, only cancel orders in this market; omit to cancel all open orders
                             example: BTC-USD-PERP
@@ -1131,6 +1135,17 @@ channels:
                             type: string
                     type: object
         x-fern-display-name: subscribe
+    /system_status:
+        subscribe:
+            summary: Public websocket channel to receive the system status
+            message:
+                name: systemstate
+                title: SystemStateResponse
+                payload:
+                    $ref: '#/components/schemas/ResponsesSystemStateResponse'
+                summary: Public websocket channel to receive the system status
+                description: Sends the current system status on subscribe, then again each time it changes. Payload shape mirrors GET /system/state. Delivered as JSON whatever encoding the session negotiated.
+        x-fern-display-name: system_status
     /tradebusts:
         subscribe:
             summary: Private websocket channel to receive fills that are busted by a blockchain
@@ -1299,6 +1314,10 @@ components:
                     description: Acc value in excess of maintenance margin required
                     example: "104687.8167956"
                     type: string
+                resync_pause_until:
+                    description: 'System accounts only: Unix ms until which their trader should send nothing, so a reset from chain can apply. Absent otherwise'
+                    example: "1681471294972"
+                    type: integer
                 seq_no:
                     description: Unique increasing number (non-sequential) that is assigned to this account update. Can be used to deduplicate multiple feeds
                     example: "1681471234972000000"
@@ -1308,7 +1327,7 @@ components:
                     example: USDC
                     type: string
                 status:
-                    description: Status of the acc - like ACTIVE, LIQUIDATION
+                    description: Margin state of the account, like ACTIVE or LIQUIDATION. UNSPECIFIED means there is no margin summary yet, as for an account not yet deployed (is_deployed on GET /account/info). Not the onboarding state
                     example: ACTIVE
                     type: string
                 total_collateral:
@@ -1319,6 +1338,59 @@ components:
                     description: Account last updated time
                     example: "1681471234972"
                     type: integer
+                withdrawal_lock:
+                    additionalProperties: false
+                    description: Settlement asset amount reserved for a portfolio margin withdrawal, absent when there is none
+                    properties:
+                        amount:
+                            description: Settlement asset amount that can be withdrawn or transferred
+                            example: "1000"
+                            type: string
+                        expires_at:
+                            description: Unix seconds after which the lock can no longer be spent
+                            example: "1681471534"
+                            type: integer
+                        request_id:
+                            description: The request this lock answers, as returned by POST /account/withdrawal-lock
+                            example: "1681471234972000001"
+                            type: string
+                        status:
+                            description: PENDING until Paraclear holds the lock; withdraw only once ACTIVE
+                            enum:
+                                - PENDING
+                                - ACTIVE
+                            example: ACTIVE
+                            type: string
+                    required:
+                        - amount
+                        - expires_at
+                        - status
+                    type: object
+                withdrawal_lock_rejection:
+                    additionalProperties: false
+                    description: The last withdrawal lock request refused, absent once it is five minutes old
+                    properties:
+                        amount:
+                            description: Settlement asset amount requested
+                            example: "1000"
+                            type: string
+                        reason:
+                            description: Why the lock was refused
+                            example: insufficient free collateral
+                            type: string
+                        rejected_at:
+                            description: Unix seconds
+                            example: "1681471234"
+                            type: integer
+                        request_id:
+                            description: The request refused, as returned by POST /account/withdrawal-lock
+                            example: "1681471234972000001"
+                            type: string
+                    required:
+                        - amount
+                        - reason
+                        - rejected_at
+                    type: object
             required:
                 - account
                 - initial_margin_requirement
@@ -1491,6 +1563,10 @@ components:
                 id:
                     description: Unique string ID of fill per FillType
                     example: "8615262148007718462"
+                    type: string
+                leverage:
+                    description: Leverage of the account's position when the fill was processed; omitted for spot, options, liquidations and fills before it was recorded. Delivered on the JSON encoding only, not the SBE binary encoding.
+                    example: "20"
                     type: string
                 liquidity:
                     description: Maker or Taker
@@ -1759,7 +1835,7 @@ components:
                     example: "30130.15"
                     type: string
                 ask_iv:
-                    description: Ask implied volatility, for options
+                    description: Ask implied volatility, for options, to 5 decimal places
                     example: "0.2"
                     type: string
                 ask_size:
@@ -1771,7 +1847,7 @@ components:
                     example: "30112.22"
                     type: string
                 bid_iv:
-                    description: Bid implied volatility, for options
+                    description: Bid implied volatility, for options, to 5 decimal places
                     example: "0.2"
                     type: string
                 bid_size:
@@ -1790,11 +1866,11 @@ components:
                     example: "29876.3"
                     type: string
                 forward_rate:
-                    description: EWMA-smoothed annualized forward rate for dated options
+                    description: EWMA-smoothed annualized forward rate for dated options, to 6 decimal places
                     example: "0.05"
                     type: string
                 funding_rate:
-                    description: This raw funding rate corresponds to the actual funding period of the instrument itself. It is not a normalized 8h funding rate.
+                    description: This raw funding rate corresponds to the actual funding period of the instrument itself. It is not a normalized 8h funding rate. To 12 decimal places.
                     example: "0.3"
                     type: string
                 future_funding_rate:
@@ -1806,31 +1882,31 @@ components:
                     description: Greeks (delta, gamma, vega). Partial for perpetual futures.
                     properties:
                         delta:
-                            description: Market Delta
+                            description: Market Delta, to 5 decimal places
                             example: "1"
                             type: string
                         gamma:
-                            description: Market Gamma
+                            description: Market Gamma, to 6 significant digits
                             example: "0.2"
                             type: string
                         rho:
-                            description: Market Rho
+                            description: Market Rho, to 6 significant digits
                             example: "0.2"
                             type: string
                         theta:
-                            description: Market Theta
+                            description: Market Theta, to 6 significant digits
                             example: "-0.2"
                             type: string
                         vanna:
-                            description: Market Vanna
+                            description: Market Vanna, to 6 significant digits
                             example: "0.2"
                             type: string
                         vega:
-                            description: Market Vega
+                            description: Market Vega, to 6 significant digits
                             example: "0.2"
                             type: string
                         volga:
-                            description: Market Volga
+                            description: Market Volga, to 6 significant digits
                             example: "0.2"
                             type: string
                     required:
@@ -1839,7 +1915,7 @@ components:
                         - vega
                     type: object
                 last_iv:
-                    description: Last traded price implied volatility, for options
+                    description: Last traded price implied volatility, for options, to 5 decimal places
                     example: "0.2"
                     type: string
                 last_traded_price:
@@ -1847,7 +1923,7 @@ components:
                     example: "30109.53"
                     type: string
                 mark_iv:
-                    description: Mark implied volatility, for options
+                    description: Mark implied volatility, for options, to 5 decimal places
                     example: "0.2"
                     type: string
                 mark_price:
@@ -1859,7 +1935,7 @@ components:
                     example: "6100048.3"
                     type: string
                 price_change_rate_24h:
-                    description: Price change rate in the last 24 hours
+                    description: Price change rate in the last 24 hours, to 4 decimal places
                     example: "0.05"
                     type: string
                 risk_free_rate:
@@ -2575,6 +2651,9 @@ components:
                         message:
                             description: Human-readable error, empty on SUCCESS
                             type: string
+                        never_sent:
+                            description: 'FAILED only: refused before reaching the venue, so it cannot have taken effect there. Absent on a failed forward, including http_status 0, which the venue may still have received'
+                            type: boolean
                         operation:
                             description: REST command answered by this result
                             enum:
@@ -2672,6 +2751,21 @@ components:
                 - rfq_id
                 - seq
                 - created_at
+            type: object
+        ResponsesSystemStateResponse:
+            additionalProperties: false
+            properties:
+                status:
+                    description: Status of the system
+                    enum:
+                        - ok
+                        - maintenance
+                        - cancel_only
+                        - post_only
+                    example: ok
+                    type: string
+            required:
+                - status
             type: object
         ResponsesTradeResult:
             additionalProperties: false
@@ -2811,6 +2905,7 @@ components:
                         - LAYERSWAP
                         - RHINOFI
                         - HYPERLANE
+                        - ORBITER
                     example: STARKGATE
                     type: string
                 counterparty:
@@ -2941,7 +3036,7 @@ components:
             name: fillresult
             title: FillResult
             summary: Private websocket channel to receive details of fills for specific account
-            description: Subscribe to fill messages for a market
+            description: Subscribe to fill messages for a market. Note that `leverage` is carried by the JSON encoding only; the SBE binary encoding of this channel does not carry it.
             tags:
                 - name: trading
         ResponsesFundingDataResult:
@@ -2970,7 +3065,7 @@ components:
             name: marketsummaryresp
             title: MarketSummaryResp
             summary: Public websocket channel for updates of available markets
-            description: 'Subscribe to market summary messages for specific markets or all markets. Supports markets_summary (all markets) and markets_summary.{market_symbol} (specific market) dot-encoded patterns, plus a scoped mutable-filter mode: subscribe with a `markets` array (present, even empty) to filter to a specific set and change that set in place via modify_subscription without re-subscribing.'
+            description: 'Subscribe to market summary messages for specific markets or all markets. Supports markets_summary (all markets) and markets_summary.{market_symbol} (specific market) dot-encoded patterns, plus a scoped mutable-filter mode: subscribe with a `markets` array (present, even empty) to filter to a specific set and change that set in place via modify_subscription without re-subscribing. A scoped subscription is sent the current summary of each market as it names it, on subscribe and on modify_subscription, then the market''s updates.'
             tags:
                 - name: market
         ResponsesMmpEventResp:
@@ -3013,6 +3108,13 @@ components:
                 DERIBIT_COST is a reference figure, not an event: it repeats on a timer while the RFQ is open, carries what the same structure would cost crossing Deribit's public book, and is not executable. Read `deribit_cost.last_updated_at` to tell a live figure from a frozen feed, bearing in mind it is absent whenever no venue tick backs the figure, and the per-direction `status` for why a direction has none: NO_SIZE and INSUFFICIENT_SIZE are answers about Deribit's book, NOT_LISTED says it does not list the instrument, and NO_DATA says no price for it has reached us yet, so do not render that one as an empty book.
             tags:
                 - name: trading
+        ResponsesSystemStateResponse:
+            name: systemstate
+            title: SystemStateResponse
+            summary: Public websocket channel to receive the system status
+            description: Sends the current system status on subscribe, then again each time it changes. Payload shape mirrors GET /system/state. Delivered as JSON whatever encoding the session negotiated.
+            tags:
+                - name: system
         ResponsesTradeResult:
             name: traderesult
             title: TradeResult

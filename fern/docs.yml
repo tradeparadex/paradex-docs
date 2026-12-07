@@ -17,7 +17,7 @@ tabs:
     display-name: Overview
     slug: docs
   dime:
-    display-name: DIME Utility
+    display-name: "$DIME"
     slug: dime
   trading:
     display-name: Trading
@@ -65,9 +65,15 @@ navigation:
           - page: Roadmap
             slug: roadmap
             path: ./pages/introduction/roadmap.mdx
-          - page: DIME Utility
-            slug: dime-utility
-            path: ./pages/introduction/dime-utility.mdx
+          - section: DIME
+            slug: ""
+            contents:
+              - page: DIME
+                slug: dime
+                path: ./pages/introduction/dime.mdx
+              - page: DIME Utility
+                slug: dime-utility
+                path: ./pages/introduction/dime-utility.mdx
           - page: Bridges and On-Ramps
             slug: bridges
             path: ./pages/introduction/bridges-onramps.mdx
@@ -139,6 +145,9 @@ navigation:
 
   - tab: dime
     layout:
+      - page: DIME
+        slug: ""
+        path: ./pages/introduction/dime.mdx
       - page: DIME Utility
         slug: dime-utility
         path: ./pages/trading/dime-utility.mdx
@@ -157,6 +166,9 @@ navigation:
       - page: Trading Fees
         slug: trading-fees
         path: ./pages/trading/trading-fees.mdx
+      - page: RFQ Trading
+        slug: rfq
+        path: ./pages/trading/rfq.mdx
       - page: Retail vs Pro Orders
         slug: trader-profiles
         path: ./pages/trading/trader-profiles.mdx
@@ -276,6 +288,9 @@ navigation:
                 - page: ADA-USD-PERP
                   slug: ada-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/ada-usd-perp.mdx
+                - page: AERO-USD-PERP
+                  slug: aero-usd-perp
+                  path: ./pages/instruments-guide/futures/tier-2/aero-usd-perp.mdx
                 - page: AVAX-USD-PERP
                   slug: avax-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/avax-usd-perp.mdx
@@ -303,15 +318,9 @@ navigation:
                 - page: HYPER-USD-PERP
                   slug: hyper-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/hyper-usd-perp.mdx
-                - page: JTO-USD-PERP
-                  slug: jto-usd-perp
-                  path: ./pages/instruments-guide/futures/tier-2/jto-usd-perp.mdx
                 - page: JUP-USD-PERP
                   slug: jup-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/jup-usd-perp.mdx
-                - page: KAITO-USD-PERP
-                  slug: kaito-usd-perp
-                  path: ./pages/instruments-guide/futures/tier-2/kaito-usd-perp.mdx
                 - page: kPEPE-USD-PERP
                   slug: kpepe-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/kpepe-usd-perp.mdx
@@ -375,15 +384,9 @@ navigation:
                 - page: VVV-USD-PERP
                   slug: vvv-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/vvv-usd-perp.mdx
-                - page: WLFI-USD-PERP
-                  slug: wlfi-usd-perp
-                  path: ./pages/instruments-guide/futures/tier-2/wlfi-usd-perp.mdx
                 - page: XMR-USD-PERP
                   slug: xmr-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/xmr-usd-perp.mdx
-                - page: XPL-USD-PERP
-                  slug: xpl-usd-perp
-                  path: ./pages/instruments-guide/futures/tier-2/xpl-usd-perp.mdx
                 - page: XRP-USD-PERP
                   slug: xrp-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/xrp-usd-perp.mdx
@@ -393,6 +396,9 @@ navigation:
             - section: TradFi
               slug: trad-fi
               contents:
+                - page: ANT-USD-PERP
+                  slug: ant-usd-perp
+                  path: ./pages/instruments-guide/futures/tradfi/ant-usd-perp.mdx
                 - page: BZ-USD-PERP
                   slug: bz-usd-perp
                   path: ./pages/instruments-guide/futures/tradfi/bz-usd-perp.mdx
@@ -405,9 +411,6 @@ navigation:
                 - page: DRAM-USD-PERP
                   slug: dram-usd-perp
                   path: ./pages/instruments-guide/futures/tradfi/dram-usd-perp.mdx
-                - page: EUR-USD-PERP
-                  slug: eur-usd-perp
-                  path: ./pages/instruments-guide/futures/tradfi/eur-usd-perp.mdx
                 - page: EWY-USD-PERP
                   slug: ewy-usd-perp
                   path: ./pages/instruments-guide/futures/tradfi/ewy-usd-perp.mdx
@@ -432,15 +435,15 @@ navigation:
                 - page: MU-USD-PERP
                   slug: mu-usd-perp
                   path: ./pages/instruments-guide/futures/tradfi/mu-usd-perp.mdx
+                - page: NET-USD-PERP
+                  slug: net-usd-perp
+                  path: ./pages/instruments-guide/futures/tradfi/net-usd-perp.mdx
                 - page: NG-USD-PERP
                   slug: ng-usd-perp
                   path: ./pages/instruments-guide/futures/tradfi/ng-usd-perp.mdx
                 - page: NVDA-USD-PERP
                   slug: nvda-usd-perp
                   path: ./pages/instruments-guide/futures/tradfi/nvda-usd-perp.mdx
-                - page: SNDK-USD-PERP
-                  slug: sndk-usd-perp
-                  path: ./pages/instruments-guide/futures/tradfi/sndk-usd-perp.mdx
                 - page: SPCX-USD-PERP
                   slug: spcx-usd-perp
                   path: ./pages/instruments-guide/futures/tradfi/spcx-usd-perp.mdx
@@ -487,6 +490,9 @@ navigation:
             - page: HYPE Options
               slug: hype-options
               path: ./pages/instruments-guide/dated-options/hype-usd.mdx
+            - page: NEAR Options
+              slug: near-options
+              path: ./pages/instruments-guide/dated-options/near-usd.mdx
             - page: SOL Options
               slug: sol-options
               path: ./pages/instruments-guide/dated-options/sol-usd.mdx
@@ -508,6 +514,15 @@ navigation:
             - page: MSTR Options
               slug: mstr-options
               path: ./pages/instruments-guide/dated-options/mstr-usd.mdx
+            - page: NVDA Options
+              slug: nvda-options
+              path: ./pages/instruments-guide/dated-options/nvda-usd.mdx
+            - page: ANT Options
+              slug: ant-options
+              path: ./pages/instruments-guide/dated-options/ant-usd.mdx
+            - page: NET Options
+              slug: net-options
+              path: ./pages/instruments-guide/dated-options/net-usd.mdx
             - page: US500 Options
               slug: us500-options
               path: ./pages/instruments-guide/dated-options/us500-usd.mdx
@@ -691,6 +706,25 @@ navigation:
           - page: API Best Practices
             slug: api-best-practices
             path: ./pages/developer-portal/general-information/api-best-practices.mdx
+      - section: Session Keys
+        slug: session-keys
+        path: ./pages/developer-portal/session-keys/overview.mdx
+        contents:
+          - page: Create a Session
+            slug: create-a-session
+            path: ./pages/developer-portal/session-keys/create-a-session.mdx
+          - page: Manage Sessions
+            slug: manage-sessions
+            path: ./pages/developer-portal/session-keys/manage-sessions.mdx
+          - page: Passkeys
+            slug: passkeys
+            path: ./pages/developer-portal/session-keys/passkeys.mdx
+          - page: Scopes
+            slug: scopes
+            path: ./pages/developer-portal/session-keys/scopes.mdx
+          - page: SDK Examples
+            slug: sdk-examples
+            path: ./pages/developer-portal/session-keys/sdk-examples.mdx
       - section: Production API Reference
         contents:
           - api: REST Endpoints
@@ -1069,6 +1103,8 @@ redirects:
   # Redirect staking to Trading Fees staking section
   - source: "/staking"
     destination: "/trading/trading-fees#stake-dime"
+  - source: "/dime/dime"
+    destination: "/dime"
   # Redirect old v2 URL to Trading Fees
   - source: "/trading/trading-fees-v2"
     destination: "/trading/trading-fees"

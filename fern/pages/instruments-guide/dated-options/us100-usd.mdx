@@ -11,7 +11,8 @@ The reference configuration for the US100 Dated Options contract:
 | Base currency | US100 |
 | Quote currency | USD |
 | Settlement currency | USDC |
-| Price tick size | 0.001 USD |
+| Settlement time | 16:00 ET (21:00 UTC, 20:00 UTC during US daylight saving time) |
+| Price tick size | 0.1 USD |
 | Order size increment | 0.01 US100 |
 | Minimum order value | 20 USD |
 | Maximum order size | 10 US100 |
@@ -26,7 +27,7 @@ US100 options are priced off the **Paradex US100 Spot Oracle Price**, the same i
 
 | Source | Description | Score | Availability |
 |--------|-------------|:-----:|:------------:|
-| Pyth | [Pyth 24/7 US100 index](https://app.pyth.com/explore/Equity.Index.US100%2FUSD) | 1 | 24/7 |
+| Block Scholes | Block Scholes NDX spot index | 1 | 24/7 |
 | Hyperliquid | [Hyperliquid XYZ100 index price](https://app.hyperliquid.xyz/trade/xyz:XYZ100) | 1 | 24/7 |
 | Lighter | [Lighter US100 index price](https://app.lighter.xyz/trade/US100) | 0.7 | 24/7 |
 | Closing Price | Paradex US100 index price at the market closing timestamp | 0.5 | Closing hours |
@@ -36,7 +37,7 @@ US100 options are priced off the **Paradex US100 Spot Oracle Price**, the same i
   <Tab title="Open hours">
     | Source | Score | Weight |
     |--------|:-----:|:------:|
-    | Pyth | 1 | 37.04% |
+    | Block Scholes | 1 | 37.04% |
     | Hyperliquid | 1 | 37.04% |
     | Lighter | 0.7 | 25.93% |
     | **Total** | **2.7** | **100%** |
@@ -44,7 +45,7 @@ US100 options are priced off the **Paradex US100 Spot Oracle Price**, the same i
   <Tab title="Closing hours">
     | Source | Score | Weight |
     |--------|:-----:|:------:|
-    | Pyth | 1 | 27.03% |
+    | Block Scholes | 1 | 27.03% |
     | Hyperliquid | 1 | 27.03% |
     | Lighter | 0.7 | 18.92% |
     | Closing Price | 0.5 | 13.51% |
@@ -69,31 +70,31 @@ The prices below are illustrative.
 
     | Source | Price | Score | Cumulative score |
     |--------|------:|:-----:|:----------------:|
-    | Hyperliquid | 23,402.00 | 1 | 1 |
-    | **Pyth** | 23,410.00 | 1 | 2 ← first above half |
-    | Lighter | 23,415.00 | 0.7 | 2.7 |
+    | Lighter | 23,402.98 | 0.7 | 0.7 |
+    | **Hyperliquid** | 23,410.00 | 1 | 1.7 ← first above half |
+    | Block Scholes | 23,417.02 | 1 | 2.7 |
 
-    The US100 Spot Oracle Price is **23,410.00** (Pyth).
+    The US100 Spot Oracle Price is **23,410.00** (Hyperliquid).
   </Tab>
   <Tab title="Closing hours">
     Total score is 3.7, so half is 1.85.
 
     | Source | Price | Score | Cumulative score |
     |--------|------:|:-----:|:----------------:|
-    | Closing Price | 23,380.00 | 0.5 | 0.5 |
-    | Internal Price | 23,392.00 | 0.5 | 1 |
-    | **Hyperliquid** | 23,395.00 | 1 | 2 ← first above half |
-    | Pyth | 23,400.00 | 1 | 3 |
-    | Lighter | 23,405.00 | 0.7 | 3.7 |
+    | Closing Price | 23,380.96 | 0.5 | 0.5 |
+    | Internal Price | 23,387.98 | 0.5 | 1 |
+    | Lighter | 23,395.00 | 0.7 | 1.7 |
+    | **Hyperliquid** | 23,402.02 | 1 | 2.7 ← first above half |
+    | Block Scholes | 23,409.04 | 1 | 3.7 |
 
-    The US100 Spot Oracle Price is **23,395.00** (Hyperliquid).
+    The US100 Spot Oracle Price is **23,402.02** (Hyperliquid).
   </Tab>
 </Tabs>
 
 ### Mark and settlement price
 
 - **Mark price**: the Spot Oracle Price is the spot input $S$ to the synthetic forward used by the [Black-76 mark price](/trading/dated-options/mark-price).
-- **Settlement price**: options settle on the expiry date at 15:00 CT (20:00 UTC in summer, 21:00 UTC in winter) for dailies, weeklies and month-ends, and 08:30 CT (13:30 UTC in summer, 14:30 UTC in winter) for quarterlies, in line with the CME settlements (see [RWA settlement times](/trading/instruments-guide/options/rwa-settlement-times)), using a [30-minute TWAP](/trading/dated-options#settlement) of the Spot Oracle Price ending at expiry.
+- **Settlement price**: options settle at 16:00 ET (21:00 UTC, 20:00 UTC during US daylight saving time) on the expiry date using a [30-minute TWAP](/trading/dated-options#settlement) of the Spot Oracle Price ending at expiry.
 
 See [TradFi Price Oracle](/trading/tradfi-markets) for the methodology across all TradFi markets.
 

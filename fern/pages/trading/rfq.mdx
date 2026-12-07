@@ -1,0 +1,102 @@
+---
+title: RFQ Trading
+subtitle: Request quotes for single and multiple leg structures and trade them in one block, with 0% taker fees
+---
+
+## Overview
+
+A Request for Quote (RFQ) lets you ask market makers for a price on a structure, then trade it in one execution. Instead of working each leg on the order book, you describe what you want to trade, makers quote it, and you execute the best quote.
+
+RFQs on Paradex are powered by [Paradigm](https://www.paradigm.co/), an institutional liquidity network. Paradigm routes your request to its market makers, and every execution settles on Paradex as a block trade.
+
+<CardGroup cols={3}>
+  <Card title="0% taker fees" icon="percent">
+    The account that requests quotes and executes pays no fees on any leg, on Perps, Spot and Options
+  </Card>
+
+  <Card title="One execution" icon="layer-group">
+    All legs fill together as one block trade, so there is no risk of only part of a structure filling
+  </Card>
+
+  <Card title="Competitive quotes" icon="chart-line">
+    Professional market makers compete to quote your structure, and the Paradex app compares quotes with Deribit pricing
+  </Card>
+</CardGroup>
+
+## Why trade with RFQ
+
+- **Pay no taker fees.** RFQ takers pay 0% on every leg, whether the order classification is Retail or Pro. See [RFQ Fees](/trading/trading-fees#rfq-fees).
+- **Trade structures, not legs.** Spreads, straddles, strangles, calendars and other strategies of up to 25 legs are quoted and filled as one package. You do not have to work each leg on the order book or manage legs that only partly fill.
+- **Trade size without moving the book.** Quotes come from makers directly, so a large order does not walk the order book or show on it before it fills.
+- **Hedge in the same trade.** Add a perp hedge leg to an options structure. The hedge leg is fixed at the market's mark price when the RFQ is created.
+- **Compare prices before you trade.** The Paradex app shows how each quote compares with Deribit pricing and highlights the best price.
+
+## How an RFQ works
+
+1. **Build the structure.** Choose the legs, sizes and, optionally, a direction. Leaving the direction open makes the RFQ two way: makers quote both a bid and an offer.
+2. **Request quotes.** Paradex sends the RFQ to Paradigm, which selects eligible market makers to quote it.
+3. **Review live quotes.** Makers stream quotes while the RFQ is open. The best quote on each side is shown as it updates.
+4. **Execute.** Execute at your limit price. The execution is Fill or Kill: it fills in full against a quote at your price or better, or not at all.
+5. **Settle.** The filled structure settles on Paradex as a single block trade, and the resulting positions appear in your account.
+
+An RFQ stays open until you cancel it. Committing an RFQ to one direction holds less collateral than a two way RFQ, because only that direction is covered. An account can hold only one two way RFQ open at a time.
+
+## Trade RFQs as a taker
+
+### In the Paradex app
+
+Open the RFQ builder from the options page, or from a position or strategy, to create a structure and request quotes. Filled RFQ packages from all traders appear on the **Block Trades** tab of the options page. For large or bespoke trades, the RFQ builder also links to Paradigm's 24/7 OTC desk.
+
+### With the API
+
+1. Call [Enable RFQ access](/api/prod/rfqs/rfq-enable) once with a token from your main account. RFQ trading can only be enabled from the main account. Until it is enabled, creating, executing and listing RFQs and reading RFQ market data return `403 RFQ_NOT_ENABLED`.
+2. Check which markets can be quoted with [List markets available for RFQ](/api/prod/rfqs/rfq-markets), and whether the venue is accepting requests with [Get RFQ venue state](/api/prod/rfqs/rfq-platform-state).
+3. Subscribe to the private `rfq` [WebSocket channel](/ws/general-information/subscription-channels). [Create RFQ](/api/prod/rfqs/rfq-create) and [Execute RFQ](/api/prod/rfqs/rfq-execute) are asynchronous, and their results arrive on this channel.
+4. Read the best maker quotes with [Get RFQ market data](/api/prod/rfqs/rfq-bbo), then execute at one of them. See [Read RFQ market data](#read-rfq-market-data).
+
+### Read RFQ market data
+
+[Get RFQ market data](/api/prod/rfqs/rfq-bbo) returns two kinds of prices. Only one of them tells you where an execute fills.
+
+| Fields | What they are | Use them to |
+| --- | --- | --- |
+| `best_executable_ask_price`, `best_executable_ask_quantity` | The best open maker quote to buy from | Buy: execute at this price or higher |
+| `best_executable_bid_price`, `best_executable_bid_quantity` | The best open maker quote to sell to | Sell: execute at this price or lower |
+| `best_bid_price`, `best_ask_price` and their quantities | An indicative price built from the order books of the RFQ's legs | Compare quotes with the market. These are not maker quotes, and an execute at these prices fills only if a maker quote crosses it. |
+
+- The executable fields are returned only to the account that created the RFQ. The quote must still be open when the execute arrives, and each leg is still checked against its price band.
+- A side with no value is left out of the response, not returned as `0`. This applies to the executable fields when no maker has quoted that side, and to the indicative fields, at the strategy level and on each leg, when the books have no depth on that side. Treat a missing field as "no price".
+
+<Note>
+Your account must be funded before it can use RFQ. Until it is deployed on chain by its first deposit or transfer, RFQ requests return `NOT_ONBOARDED`. To use RFQ from a session key, see [Scopes](/api/session-keys/scopes).
+</Note>
+
+## Market make RFQs
+
+Market makers quote Paradex RFQs through Paradigm. To quote RFQs, onboard onto Paradigm first.
+
+<Steps>
+  <Step title="Onboard onto Paradigm">
+    Follow the [Paradigm onboarding guide](https://docs.paradigm.co/onboarding). To get access to Paradigm's test environment, contact your Paradigm account manager or the Paradigm Client Services team on Telegram.
+  </Step>
+  <Step title="Connect your Paradex account">
+    Set up a Paradigm desk that uses Paradex as its settlement venue. Paradigm's Client Services team can help you connect your Paradex account.
+  </Step>
+  <Step title="Generate Paradigm API keys">
+    Create an access key and secret key in the Paradigm Admin Dashboard ([production](https://admin.paradigm.trade/), [testnet](https://admin.testnet.paradigm.trade/)). Both keys are shown only once, so store them securely.
+  </Step>
+  <Step title="Start quoting">
+    Quote RFQs with the [Paradigm RFQ API](https://docs.paradigm.co/unified-markets/rfq-request-for-quotes). Instruments and their contract specifications are the same as on Paradex.
+  </Step>
+</Steps>
+
+### What makers should know
+
+| Topic | Details |
+| --- | --- |
+| **Fees** | Makers pay the standard maker fee for each leg's product. RFQs with multiple legs can receive the [Multi-leg Fee Discount](/trading/trading-fees#multi-leg-fee-discount). |
+| **Quoting** | Makers always quote both directions of a structure, even when the taker has committed to one. |
+| **Protections** | RFQ fills count toward [Market Maker Protections](/trading/market-maker-protections#rfq-and-block-trades) limits only if you opt in with `protect_block_trades`. |
+| **Self trading** | Paradigm does not let you trade against yourself. To trade between your own accounts, use separate Paradigm desks linked to different Paradex accounts. |
+
+For Paradigm's own rules on maker protection, platform state and rate limits, see the [Paradigm documentation](https://docs.paradigm.co/).

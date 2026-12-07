@@ -12,7 +12,19 @@ Paradex lists Dated Options across three expiry cycles:
 | Weekly | 1, 2, 3 weeks out | Friday |
 | Monthly | 1, 2, 3 months out | Last Friday of the month |
 
-Crypto options settle at **08:00 UTC** on the expiry day. RWA options settle at different times that follow their reference market; see [RWA settlement times](/trading/instruments-guide/options/rwa-settlement-times).
+Crypto options expire at **08:00 UTC**.
+
+TradFi options expire when their reference TradFi option expires, at a fixed time in New York time (ET) all year. The UTC time therefore moves by one hour when US clocks change (second Sunday of March and first Sunday of November).
+
+| Underlying | Expiry (ET) | Expiry (UTC), November to March | Expiry (UTC), March to November |
+|------------|-------------|---------------------------------|---------------------------------|
+| US500 | 16:00 | 21:00 | 20:00 |
+| US100 | 16:00 | 21:00 | 20:00 |
+| XAU | 13:30 | 18:30 | 17:30 |
+| CL | 14:30 | 19:30 | 18:30 |
+| ANT, META, MSTR, MU, NET, NVDA, SPCX | 16:00 | 21:00 | 20:00 |
+
+On US early close days (for example, 24 December), TradFi options expire at the early close when it comes before the time above: 13:00 ET for single stocks, 13:15 ET for US500 and US100, and 13:45 ET for CL.
 
 ## Listing schedule
 
@@ -77,6 +89,16 @@ Each moneyness bucket uses a different step size depending on the underlying ass
 | 7d–1m          | $1   | $1    | $2    |
 | 1m–3m          | $1   | $2    | $5    |
 | > 3 months     | $2   | $5    | $10   |
+
+  </Tab>
+  <Tab title="NEAR">
+
+| Time to Expiry | ATM  | Outer | Wings |
+|----------------|------|-------|-------|
+| 8h–7d          | $0.1 | $0.1  | $0.2  |
+| 7d–1m          | $0.2 | $0.2  | $0.4  |
+| 1m–3m          | $0.2 | $0.4  | $1    |
+| > 3 months     | $0.4 | $1    | $2    |
 
   </Tab>
   <Tab title="SOL">
@@ -147,6 +169,16 @@ Each moneyness bucket uses a different step size depending on the underlying ass
 | 7d–1m          | $2.5 | $2.5  | $5    |
 | 1m–3m          | $5   | $5    | $10   |
 | > 3 months     | $10  | $10   | $20   |
+
+  </Tab>
+  <Tab title="XAU">
+
+| Time to Expiry | ATM  | Outer | Wings |
+|----------------|------|-------|-------|
+| 8h–7d          | $10  | $10   | $20   |
+| 7d–1m          | $20  | $20   | $50   |
+| 1m–3m          | $20  | $50   | $100  |
+| > 3 months     | $50  | $100  | $200  |
 
   </Tab>
 </Tabs>

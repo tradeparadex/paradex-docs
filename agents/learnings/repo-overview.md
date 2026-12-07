@@ -87,6 +87,7 @@ Two instances are configured:
 - The `fern check` CI workflow only triggers on changes inside `fern/`, but Vale runs on all PRs.
 - The deadlink checker distinguishes between truly dead links (404/410) and transient errors, only failing on the former.
 - OpenAPI overrides are used for the prod REST API (`./openapi/overrides.yml`), so raw spec edits may be overwritten by the sync workflow.
+- Check open PRs before proposing or opening a docs change. Feature PRs (for example a new product section) often also edit shared pages such as `session-keys/`, and can sit open until the feature ships. List them with `gh api 'repos/tradeparadex/paradex-docs/pulls?state=open&per_page=100'`, then check each one's files (`pulls/<n>/files`) against the pages and topics you plan to change. Mark each proposed change as new, already covered by an open PR, or extending one. Do not open a PR that duplicates an open one: it creates merge conflicts for the other author. Raise the gap with the author of that PR or the person you are working for instead.
 
 ## Patterns
 
@@ -101,4 +102,8 @@ Two instances are configured:
 
 ## Last updated
 
-2026-03-16
+2026-12-03
+
+## Release note scaffolding without Yarn/Corepack
+
+- `yarn new-release-note` just runs `node scripts/new-release-note.js`. If `yarn` errors with the `packageManager` / Corepack message (global Yarn 1.x, or Corepack missing, e.g. on Node 25+ which no longer bundles it), skip Yarn and run the script directly: `node scripts/new-release-note.js 1.168.5 --tags UI --date 10-23-2026`.

@@ -77,3 +77,10 @@ margined
 Margined
 Nasdaq
 SNARKs
+Etherscan
+HyperCore
+HyperEVM
+rfq
+RFQ
+algos
+Algos

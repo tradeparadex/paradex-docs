@@ -21,7 +21,7 @@ The fields are accepted on:
 | REST | `POST /v1/orders` and `POST /v1/orders/batch` |
 | WebSocket | `order.create` and `order.create_batch` |
 
-TWAP and other algo orders cannot carry a builder: a request that includes the builder fields is rejected. Builder fees are not offered on RFQ executions or block trades: a request there that names a builder is refused with `403` `BUILDER_CODES_NOT_ENABLED`, and a session whose grant approves a builder cannot create or execute RFQs (`403` `REQUEST_NOT_ALLOWED`).
+TWAP and other algo orders cannot carry a builder: a request that includes the builder fields is rejected. An [RFQ execution](#builder-fees-on-rfq-executions) can also name a builder. Builder fees are not offered on block trades.
 
 ```json
 {
@@ -137,6 +137,49 @@ Orders and fills that name a builder include the builder fields. They are omitte
 | Fills: `GET /v1/fills`, the `fills` WebSocket channel | `builder`, `builder_fee_rate`, `builder_fee` |
 
 `builder` is returned as the builder's account address, which may be spelled differently from the address sent (for example, without leading zeros). `builder_fee` is the fee the fill paid, in USDC, and is omitted when the fee rounds to zero. Builder fields are not included in binary (SBE) WebSocket encodings, and public trades never show them.
+
+## Builder fees on RFQ executions
+
+`POST /v1/rfqs/{rfq_id}/execute` takes the same two optional fields, `builder` and `builder_fee_rate`. The execute is not signed, so there is no `BuilderOrder` to sign. When the RFQ fills, the taker pays the builder fee on every leg, at `builder_fee_rate` of that leg's notional, in USDC. The maker pays none.
+
+An execute naming a builder is accepted only if all of the following hold:
+
+- Paradex has enabled builder fees on RFQs for the account. Until it has, the execute is refused with `403` `BUILDER_CODES_NOT_ENABLED`.
+- The account holds a live [approval](/api/builder-codes/approvals) of the builder, and `builder_fee_rate` is at or below its ceiling.
+- `builder` is a Paradex account that has completed onboarding, and is not the executing account.
+- An execute sent through a session names the builder that session's grant approves.
+- `builder_fee_rate` is at or below the [cap](/api/builder-codes/overview#fee-rates-and-caps) of every leg's market kind.
+
+The first four are checked when the execute is sent, with the codes in [Errors](#errors). The cap is checked when the execute is processed: an execute over a leg's cap is refused, and the result on the private `rfq` WebSocket channel says why. See [RFQ Trading](/docs/trading/rfq) for the rest of the RFQ flow.
+
+### RFQs through a builder session
+
+A session whose grant approves a builder can create and execute RFQs when all of the following hold:
+
+- The grant lists the `trade:rfq` scope.
+- The grant caps nothing: every limit is `"none"` and `markets` is `["*"]`. A grant with any limit is refused.
+- Paradex has enabled RFQs for the builder. During rollout this is limited to builders Paradex has selected.
+- The account owner has enabled RFQ once with the main key. A session cannot do this itself. See [Scopes](/api/session-keys/scopes).
+
+Otherwise RFQ create, execute and drafts return `403` `REQUEST_NOT_ALLOWED`. The session's executes may name only its grant's builder. Revoking the account's approval of the builder also ends the sessions whose grants approve it, and cancels their resting orders and the open RFQs they created.
+
+With `@paradex/sdk` 0.12.1 or later, a builder app asks for the scope when it opens the session, and the owner enables RFQ once:
+
+```typescript
+// `trade` is required; add `trade:rfq` for RFQs.
+const session =
+  (await app.restoreSession({ scopes: ['trade:rfq'] })) ??
+  (await app.openSession({ scopes: ['trade', 'trade:rfq'] }));
+
+// Owner only: signs in with the owner wallet. Safe to call again on an enabled account.
+await app.enableRfq();
+```
+
+`app.openSession()` without `scopes` grants `trade` only. `app.enableRfq()` needs the owner's Sign-In with Ethereum login, the same as [listing and revoking approvals](/api/builder-codes/approvals#listing-and-revoking-from-a-builders-app): with a browser wallet such as MetaMask it throws `OWNER_LOGIN_NEEDS_PARADEX_APP`, so send the user to the Paradex app to enable RFQ instead. A session cannot enable RFQ.
+
+<Note>
+Coming: sessions whose grants set limits will be able to use RFQs, with those limits applied to RFQ executions, starting with covered sells. Until then, such sessions are refused.
+</Note>
 
 ## Errors
 

@@ -12,8 +12,15 @@ A builder is an ordinary Paradex account that has completed onboarding. Its acco
 Builder Codes work in three steps:
 
 1. **The user approves the builder.** The account owner signs an approval that names the builder, the highest fee rate it may charge (the **ceiling**) and an expiry. See [Builder approvals](/api/builder-codes/approvals).
-2. **The builder attaches itself to the user's orders.** Each order names the `builder` and a `builder_fee_rate` at or below the ceiling, and is signed with the builder fields included. See [Attaching a builder to orders](/api/builder-codes/orders).
+2. **The builder attaches itself to the user's trades.** Each order names the `builder` and a `builder_fee_rate` at or below the ceiling, and is signed with the builder fields included. See [Attaching a builder to orders](/api/builder-codes/orders).
 3. **Every fill pays the builder.** When an order fills, the builder fee is debited from the user and credited to the builder in USDC, in the same settlement as the trade.
+
+A builder can charge its fee in two ways, each enabled by Paradex per account:
+
+- **Order book orders**, placed with `POST /v1/orders` or the WebSocket. See [Order fields](/api/builder-codes/orders#order-fields).
+- **RFQ executions**, sent with `POST /v1/rfqs/{rfq_id}/execute`. The taker pays the fee on every leg. See [Builder fees on RFQ executions](/api/builder-codes/orders#builder-fees-on-rfq-executions).
+
+The builder fields are optional on every request. A request without them charges no builder fee, even when the account has approved the builder, so send both fields on every order and execute that should pay one.
 
 Builders can follow their earnings with the public [stats and leaderboard](/api/builder-codes/stats-and-leaderboard) endpoints.
 
@@ -23,7 +30,7 @@ Builders can follow their earnings with the public [stats and leaderboard](/api/
 | --- | --- |
 | **Currency** | Always USDC, whatever the market or the fee currency of the order. Builder fees are never paid in \$DIME and are not affected by \$DIME fee discounts. |
 | **When** | On every fill of an order that names a builder, in the same settlement as the trade. Partial fills each pay their share. |
-| **Who pays** | The account that placed the order. Maker and taker each pay the builder named on their own order, so the two sides of a fill can pay different builders, or one side can pay a builder while the other pays none. |
+| **Who pays** | The account that placed the order. Maker and taker each pay the builder named on their own order, so the two sides of a fill can pay different builders, or one side can pay a builder while the other pays none. On an RFQ execution, only the taker pays. |
 | **Where it goes** | Credited to the builder account's USDC balance. |
 | **Paradex share** | Paradex can keep a share of each builder fee, set on chain. The share is 0% at launch, so the builder receives the whole fee. |
 | **On top of trading fees** | The builder fee is separate from, and in addition to, the [Paradex trading fees](/trading/trading-fees). |

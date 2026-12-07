@@ -218,9 +218,9 @@ Revokes the account's approval of the builder, on the account and on its sub-acc
 | `403` | `INVALID_TOKEN_SCOPE` for a session token, or `UNAUTHORIZED_ERROR` for a subkey or any other token that is not the main key's. |
 | `404` | The account has no approval of this builder that is not already revoked. Revoking an expired approval returns `204`. |
 
-A revoke takes effect for new orders within a few seconds. Orders that name the builder are then refused with `BUILDER_NOT_APPROVED`. A revoked approval stays revoked: only a grant or standalone approval signed after the revoke can approve the builder again.
+A revoke takes effect for new orders within a few seconds. Orders that name the builder are then refused with `BUILDER_NOT_APPROVED`. A revoked approval stays revoked: only a grant or standalone approval signed after the revoke can approve the builder again. Take its `issuedAt` from server time after the revoke has returned: an approval whose `issuedAt` is not later than the revoke, including one issued in the same second, is refused with `BUILDER_APPROVAL_STALE`.
 
-Revoking a session does not revoke the builder approval its grant carried, and revoking the approval does not end the session. An approval signed with `expiresAt` `0` still ends at the session's original expiry.
+Revoking a session does not revoke the builder approval its grant carried. Revoking the approval ends the account's sessions whose grants approve that builder, and cancels their resting orders and the open RFQs they created. An approval signed with `expiresAt` `0` still ends at the session's original expiry.
 
 ### Listing and revoking from a builder's app
 

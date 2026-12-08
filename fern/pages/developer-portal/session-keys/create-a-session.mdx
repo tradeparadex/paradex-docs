@@ -69,10 +69,11 @@ Session limits are not enforced at launch, so the server only accepts a grant th
 An EVM owned account can instead approve a builder, a front end that may add its own fee to the orders the session places. Builder approvals may be limited during rollout. A grant that approves a builder from an account that does not have access yet returns `403 BUILDER_CODES_NOT_ENABLED`.
 
 - `account` is the builder's Paradex account, which cannot be the granting account.
-- `maxFeeRate` is the highest fee the builder may charge, as a decimal fraction above `0` with at most 8 decimal places, and at most `0.01`. Each order's builder fee is also held to the cap Paradex sets for its market kind, which can be lower.
+- `maxFeeRate` is the highest fee the builder may charge, as a decimal fraction above `0` with at most 8 decimal places, and at most the approval maximum, currently `0.0025` (25 bps). Each order's builder fee is also held to the cap Paradex sets for its market kind, which can be lower.
 - `expiresAt` is `0` for the approval to expire when the session would, or a future time no later than the grant's `expiresAt`.
 - The grant cannot list `trade:block` or `account:settings`.
 - The approval is recorded on every account the grant covers, and outlives the session: revoking the session does not revoke it.
+- A session whose grant approves a builder can create and execute RFQs only when the grant lists `trade:rfq`, states no session limits (every limit `"none"` and `markets` `["*"]`), and Paradex has enabled RFQs for the builder. A builder grant with any limit is refused for RFQs. Otherwise those requests return `403` `REQUEST_NOT_ALLOWED`. See [RFQs through a builder session](/api/builder-codes/orders#rfqs-through-a-builder-session).
 
 ### Subaccounts
 
@@ -298,12 +299,16 @@ Each grant can be used once. Sending the same grant again, or another grant with
 An EVM wallet that has no Paradex account yet can open one with its first session grant, with no separate onboarding call. Sign the grant as usual, with `account` set to the address the server derives for the wallet, and send it to `POST /v2/sessions`. `GET /v1/onboarding?account_signer_type=eip191&eth_address=<wallet>` returns that address, without a JWT. Any other address returns `INVALID_SIGNATURE` after the wallet has signed. The server opens the account and the session together.
 
 - The account is deployed on chain when it is first funded. Until then, orders, leverage changes and RFQ requests return `400 NOT_ONBOARDED`. See [Account deployment](/docs/accounts/wallet-integration#account-deployment).
-- `referral_code`, `marketing_code` and `utm` work as they do for `POST /v2/onboarding`. They are not part of what the wallet signs, and are ignored for an account that already exists and for a grant that approves a builder.
+- RFQ also has to be enabled once for the account with `POST /v1/account/paradigm/enable`, called with the main key's JWT. Until it is, RFQ requests return `403 RFQ_NOT_ENABLED`.
+- The optional `PARADEX-PRIVY-ACCESS-TOKEN` header takes a Privy access token. When the grant opens a new account, a verified token lets the wallet skip the minimum balance check. Only tokens from Paradex's own Privy app are verified, so a token from your own Privy app does not skip the check. A missing or unverified token only means the check runs. The SDKs take it as `onboarding.privyAccessToken` in `SessionConnector.open()` (TypeScript) and as `privy_access_token=` (Python).
+- `referral_code`, `marketing_code` and `utm` work as they do for `POST /v2/onboarding`. They are not part of what the wallet signs, and are ignored for an account that already exists and for a grant that approves a builder. To use a referral code with a builder grant, open the account with `POST /v2/onboarding` and the code first, then open the session.
 - The grant cannot list subaccounts.
 - The wallet must be an externally owned account. Smart contract wallets cannot sign a grant, so they onboard the usual way.
 - The request runs the same checks as onboarding, so it can also return the onboarding errors below.
 
 ### Errors
+
+{/* TODO: Grants that name a builder answer `BUILDER_CODES_NOT_ENABLED` from the next server release. Confirm it is live before publishing, then remove this note. */}
 
 | Status | Error | Meaning |
 | --- | --- | --- |
@@ -321,7 +326,7 @@ An EVM wallet that has no Paradex account yet can open one with its first sessio
 | 400 | `BUILDER_APPROVAL_LIMIT_REACHED` | A covered account already holds the most live builder approvals it may |
 | 400 | `BUILDER_APPROVAL_STALE` | The builder's approval was revoked after the grant was signed, or a live approval for the same builder has other terms. Sign a new grant. |
 | 403 | `SESSIONS_DISABLED` | Sessions are not available for this account yet |
-| 403 | `BUILDER_CODES_NOT_ENABLED` | The grant approves a builder, and builder approvals are not available for this account yet |
+| 403 | `BUILDER_CODES_NOT_ENABLED` | The grant approves a builder, and builder approvals are not available for this account yet. When sessions are not available either, `SESSIONS_DISABLED` is returned instead. |
 
 When the grant opens a new account it can also return:
 

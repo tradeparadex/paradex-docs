@@ -4,7 +4,7 @@
     "description": "The following describe Paradex API.\n\n## Server errors\n\nAny endpoint can answer a 5xx that its reference does not list. An endpoint\nlists a server error only when it returns one for a reason of its own, and\nthen says what to do about it.\n\n- Branch on the HTTP status, not on the body. A 5xx body is usually the JSON\n  error object, but one from the infrastructure in front of the API may not\n  be JSON at all.\n- `503` with `SERVICE_UNAVAILABLE` means the request could not be served in\n  time or a service it needs is unavailable, and is worth retrying later.\n  Other 5xx are unexpected failures.\n- Retry a read that answers 5xx with backoff.\n- A write that answers 5xx, or times out, may or may not have been applied.\n  Read the result back before retrying it: an order sent with a `client_id`\n  can be looked up with `GET /orders/by_client_id/{client_id}`.\n",
     "title": "Paradex REST API",
     "contact": {},
-    "version": "1.159.0"
+    "version": "1.159.1"
   },
   "paths": {
     "/account": {
@@ -246,7 +246,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Respond with requester's account information.\n\n`onboarding_status` and `is_deployed` tell an account that exists apart from\none that can trade: a new main account is created at onboarding, and its\ncontract may wait for its first deposit. Until then `onboarding_status` is\n`ONBOARDING`, `is_deployed` is `false`, and `GET /account` answers with zero\nbalances and `status` `UNSPECIFIED`. A blocked account reads `is_deployed`\n`false` whether or not it has a contract.\n",
+        "description": "Respond with requester's account information.\n\n`onboarding_status` and `is_deployed` tell an account that exists apart from\none that can trade: a new main account is created at onboarding, and its\ncontract may wait for its first deposit. Until then `onboarding_status` is\n`ONBOARDING`, `is_deployed` is `false`, and `GET /account` answers with zero\nbalances and `status` `UNSPECIFIED`. A blocked account reads `is_deployed`\n`false` whether or not it has a contract.\n\n`has_rfq_access` says whether `POST /account/paradigm/enable` has enabled RFQ\naccess for the account. It is left out when it could not be read.\n",
         "tags": [
           "Account"
         ],
@@ -11066,6 +11066,11 @@
             "description": "True if account owns an ecosystem NFT (Money Badgers / ShizoPunk) — qualifies for the lower retail tier thresholds",
             "type": "boolean",
             "example": false
+          },
+          "has_rfq_access": {
+            "description": "Whether POST /account/paradigm/enable has enabled RFQ access for the\naccount. Only GET /account/info returns it, and leaves it out when the\nstate could not be read.",
+            "type": "boolean",
+            "example": true
           },
           "is_deployed": {
             "description": "True once the account's contract is deployed on Paradex Chain and the\naccount is not blocked. False for a main account waiting for its first\ndeposit, whose GET /account summary reads zero with status UNSPECIFIED,\nand for any blocked account (see onboarding_status).",

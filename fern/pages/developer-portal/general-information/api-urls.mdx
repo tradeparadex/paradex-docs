@@ -6,3 +6,7 @@ title: API URLs
 |-------------|--------------|
 | Testnet (Sepolia) | https://api.testnet.paradex.trade/v1 |
 | Mainnet | https://api.prod.paradex.trade/v1 |
+
+## Calling the API from a browser
+
+The REST API allows requests from any origin: responses carry `access-control-allow-origin: *`, so a browser app can call it directly, without a proxy. Requests are sent without credentials such as cookies; authenticate with the `Authorization` header instead. Preflight responses are cached for 2 hours, and the rate limit headers (`X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, `X-RateLimit-Window` and `Retry-After`) are readable from the browser.

@@ -21,7 +21,7 @@ The fields are accepted on:
 | REST | `POST /v1/orders` and `POST /v1/orders/batch` |
 | WebSocket | `order.create` and `order.create_batch` |
 
-TWAP and other algo orders cannot carry a builder: a request that includes the builder fields is rejected. An [RFQ execution](#builder-fees-on-rfq-executions) can also name a builder. Builder fees are not offered on block trades.
+TWAP and other algo orders cannot carry a builder: a request that includes the builder fields is rejected. An [RFQ execution](#builder-fees-on-rfq-executions) can also name a builder, and settles as a block trade. A block trade you submit directly, without an RFQ, cannot carry a builder.
 
 ```json
 {
@@ -144,13 +144,23 @@ Orders and fills that name a builder include the builder fields. They are omitte
 
 An execute naming a builder is accepted only if all of the following hold:
 
-- Paradex has enabled builder fees on RFQs for the account. Until it has, the execute is refused with `403` `BUILDER_CODES_NOT_ENABLED`.
+- Paradex has enabled builder fees on RFQs for the account. Until it has, the execute is refused with `403` `BUILDER_CODES_NOT_ENABLED` and the message `builder fees on block trades are not enabled for this account`, because an RFQ execution settles as a block trade.
 - The account holds a live [approval](/api/builder-codes/approvals) of the builder, and `builder_fee_rate` is at or below its ceiling.
 - `builder` is a Paradex account that has completed onboarding, and is not the executing account.
 - An execute sent through a session names the builder that session's grant approves.
 - `builder_fee_rate` is at or below the [cap](/api/builder-codes/overview#fee-rates-and-caps) of every leg's market kind.
 
 The first four are checked when the execute is sent, with the codes in [Errors](#errors). The cap is checked when the execute is processed: an execute over a leg's cap is refused, and the result on the private `rfq` WebSocket channel says why. See [RFQ Trading](/trading/rfq) for the rest of the RFQ flow.
+
+### What happens after an execute
+
+1. `POST /v1/rfqs/{rfq_id}/execute` answers `202`. This only means the request was accepted, not that it filled.
+2. The outcome arrives on the private `rfq` WebSocket channel. A `RESULT` event with status `FAILED` means the execute was refused, and carries the reason. A `TRADE` event with state `EXECUTED` means it filled, and `REJECTED` that the trade was refused after matching.
+3. `TRADE` `EXECUTED` usually follows within seconds, but settlement can take up to a few minutes when the system is busy.
+
+Wait for a `TRADE` event or a `RESULT` `FAILED` before you tell the user the outcome, and do not time out after a few seconds. A `QUOTE` event for your own order (role `TAKER`) with state `CLOSED` and close reason `NO_MATCH` is also final: nothing filled.
+
+Keep the execute price between the `min_price` and `max_price` that [Get RFQ market data](/api/prod/rfqs/rfq-bbo) returns. In the next Paradigm release, an execute outside that band is refused with error `3409` and a `RESULT` `FAILED` that names the edge price, for example `Order price 41 is below 1417, the lowest price this RFQ can trade at inside the venue price bands`. Until then, such an execute matches nothing and gets no `RESULT` `FAILED`: the RFQ expires.
 
 ### RFQs through a builder session
 
@@ -162,6 +172,17 @@ A session whose grant approves a builder can create and execute RFQs when all of
 - The account owner has enabled RFQ once with the main key. A session cannot do this itself. See [Scopes](/api/session-keys/scopes).
 
 Otherwise RFQ create, execute and drafts return `403` `REQUEST_NOT_ALLOWED`. The session's executes may name only its grant's builder. Revoking the account's approval of the builder also ends the sessions whose grants approve it, and cancels their resting orders and the open RFQs they created.
+
+### What Paradex enables, and for whom
+
+Builder RFQs need four things switched on. Each one is keyed on a different account, so check all four when an RFQ request is refused.
+
+| What | Keyed on | Who asks | Error until enabled |
+| --- | --- | --- | --- |
+| RFQs through sessions that approve the builder | The builder | The builder asks Paradex. The grant also needs the `trade:rfq` scope and no session limits. | `403` `REQUEST_NOT_ALLOWED` |
+| Builder fees on RFQ executions | Each executing account, that is each end user | Paradex enables it per account during rollout. | `403` `BUILDER_CODES_NOT_ENABLED` |
+| Builder approvals and grants that approve a builder | The account owner | Paradex enables it per account during rollout. | `403` `BUILDER_CODES_NOT_ENABLED` |
+| RFQ on the account | The account | The owner enables it once with `POST /v1/account/paradigm/enable`, from the main key. | `403` `RFQ_NOT_ENABLED` |
 
 With `@paradex/sdk` 0.12.1 or later, a builder app asks for the scope when it opens the session, and the owner enables RFQ once:
 

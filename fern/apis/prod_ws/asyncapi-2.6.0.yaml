@@ -1,7 +1,7 @@
 asyncapi: 2.6.0
 info:
     title: WebSocket channels
-    version: 1.9.1
+    version: 1.9.2
     description: |
         Channels for real-time updates.
 
@@ -2602,7 +2602,7 @@ components:
                         counterparty:
                             type: string
                         label:
-                            description: User label on the order; echoes your own label on TAKER orders
+                            description: Your own label, on TAKER orders only; absent on MAKER quotes
                             type: string
                         order_id:
                             type: string

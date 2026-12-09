@@ -4,7 +4,7 @@
     "description": "The following describe Paradex API.\n\n## Server errors\n\nAny endpoint can answer a 5xx that its reference does not list. An endpoint\nlists a server error only when it returns one for a reason of its own, and\nthen says what to do about it.\n\n- Branch on the HTTP status, not on the body. A 5xx body is usually the JSON\n  error object, but one from the infrastructure in front of the API may not\n  be JSON at all.\n- `503` with `SERVICE_UNAVAILABLE` means the request could not be served in\n  time or a service it needs is unavailable, and is worth retrying later.\n  Other 5xx are unexpected failures.\n- Retry a read that answers 5xx with backoff.\n- A write that answers 5xx, or times out, may or may not have been applied.\n  Read the result back before retrying it: an order sent with a `client_id`\n  can be looked up with `GET /orders/by_client_id/{client_id}`.\n",
     "title": "Paradex REST API",
     "contact": {},
-    "version": "1.159.1"
+    "version": "1.160.0"
   },
   "paths": {
     "/account": {
@@ -5927,7 +5927,7 @@
             }
           },
           "403": {
-            "description": "REQUEST_NOT_ALLOWED: a session token; RFQ_NOT_ENABLED: RFQ is not enabled for the account",
+            "description": "SESSION_RFQ_NOT_ENABLED: a session naming a builder may not create or execute RFQs, data.reason says why; REQUEST_NOT_ALLOWED: any other session refused, with data.reason when known; RFQ_NOT_ENABLED: RFQ is not enabled for the account",
             "content": {
               "application/json": {
                 "schema": {
@@ -5997,6 +5997,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "SESSION_RFQ_NOT_ENABLED: a session naming a builder may not create or execute RFQs, data.reason says why; REQUEST_NOT_ALLOWED: any other session refused, with data.reason when known",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
           }
         }
       },
@@ -6053,6 +6063,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "SESSION_RFQ_NOT_ENABLED: a session naming a builder may not create or execute RFQs, data.reason says why; REQUEST_NOT_ALLOWED: any other session refused, with data.reason when known",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -6097,6 +6117,16 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SESSION_RFQ_NOT_ENABLED: a session naming a builder may not create or execute RFQs, data.reason says why; REQUEST_NOT_ALLOWED: any other session refused, with data.reason when known",
             "content": {
               "application/json": {
                 "schema": {
@@ -6425,7 +6455,7 @@
             }
           },
           "403": {
-            "description": "REQUEST_NOT_ALLOWED: a session token; RFQ_NOT_ENABLED: RFQ is not enabled for the account",
+            "description": "SESSION_RFQ_NOT_ENABLED: a session naming a builder may not create or execute RFQs, data.reason says why; REQUEST_NOT_ALLOWED: any other session refused, with data.reason when known; RFQ_NOT_ENABLED: RFQ is not enabled for the account; BUILDER_RFQ_FEES_NOT_ENABLED: the account cannot pay builder fees on RFQ executions",
             "content": {
               "application/json": {
                 "schema": {
@@ -12827,6 +12857,8 @@
           "BUILDER_NOT_APPROVED",
           "BUILDER_FEE_RATE_OVER_APPROVAL",
           "BUILDER_NOT_ONBOARDED",
+          "BUILDER_RFQ_FEES_NOT_ENABLED",
+          "SESSION_RFQ_NOT_ENABLED",
           "SESSIONS_DISABLED",
           "SESSION_REVOKED",
           "SESSION_EXPIRED",
@@ -12990,6 +13022,8 @@
           "ErrorCodeString_BuilderNotApproved",
           "ErrorCodeString_BuilderFeeRateOverApproval",
           "ErrorCodeString_BuilderNotOnboarded",
+          "ErrorCodeString_BuilderRfqFeesNotEnabled",
+          "ErrorCodeString_SessionRfqNotEnabled",
           "ErrorCodeString_SessionsDisabled",
           "ErrorCodeString_SessionRevoked",
           "ErrorCodeString_SessionExpired",

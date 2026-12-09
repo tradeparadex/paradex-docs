@@ -1,0 +1,15 @@
+## v1.175.2
+
+<ChangelogTags tags={["UI", "API"]} />
+
+#### UI
+
+* Builder RFQ errors now say which setting is missing and for which account.
+
+#### API
+
+* Malformed order and block trade requests with null entries now get a validation error instead of a server error.
+* Hyperlane DIME withdrawals now appear in transfer history.
+* Fixed paginated requests failing with a server error when given a cursor from another endpoint.
+* Canceling all orders in one market now also cancels pending orders and untriggered stop and TP/SL orders.
+

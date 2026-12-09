@@ -87,15 +87,23 @@ When adding a new options underlying, update the instrument config page, sidebar
 - `strike_steps = '{}'` again, so no strike step tab in `expiries-and-listing.mdx`.
 - The `fern` CLI wasn't on PATH in this environment, so `fern check` was not run; `vale` passed on the new page.
 
+## LLY and TSLA specifics (eighth and ninth single-stock dated options)
+
+- LLY (`lly-usd.mdx`) and TSLA (`tsla-usd.mdx`), added 2026-12-09 from the 16 underlying `prod_options_all.sql` batch (the other 14 were skipped on purpose; AAPL, AMD, AMZN, COIN, CRWD, DELL, DRAM, GOOGL, HOOD, MRNA, MRVL, MSFT, PLTR, SNDK are already on the live margin endpoint). Both copy `net-usd.mdx`.
+- Oracle sources: LLY comes from the user's perp listing SQL (`market_mapping`: Binance, Bybit, OKX, Hyperliquid, Block Scholes spot, Stork `LLY_24_5`, no Lighter; Bybit left out of the page, as on NVDA). TSLA (confirmed by the user): Stork and Block Scholes spot, perps on OKX, Bybit, Hyperliquid, Lighter and Binance. Its page uses the NVDA source set (Bybit left out). Venue checks on 2026-12-09: TSLA is on Binance, Bybit, OKX, Hyperliquid (`xyz:TSLA`) and Lighter; LLY is on the same but **not Lighter**. Pyth returns both symbols but has no open hours feed for them (see tradfi-oracle-sources). Totals: TSLA 6.7 open (Stork 2) / 5.7 closing; LLY 6 open (Stork 2) / 5 closing.
+- TSLA: 0.01 USD tick, 0.1 increment, 1,000 max order, 10,000 position limit. Cross margin 50/35/25%. SCAN spot shocks ±34/25.5/17/8.5%, tails 25.76/51.52/34/17/4.25/1.89/1.06/0.68%. LLY: 0.1 USD tick, 0.1 increment, 250 max order, 2,500 position limit. Cross margin 40/30/20%. SCAN ±30/22.5/15/7.5%, tails 22.73/45.45/30/15/3.75/1.67/0.94/0.6%. Both: min 20 USD order, 150 open orders, 50% bands, min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%, vol +64% / -35.2%. Both match the live endpoint.
+- `strike_steps = '{}'`, so no strike step tabs. Perp pages already existed.
+- `fern` CLI wasn't on PATH, so `fern check` was not run; `vale` passed.
+
 ## Gotchas
 
 - Portfolio Margin SCAN scenarios (spot shocks, vol shocks, tail weights) are sourced from the live endpoint `https://api.prod.paradex.trade/v1/system/portfolio-margin-config`. Each asset has its own spot-shock ladder and tail weights (e.g. BTC/US500 ±14/10.5/7/3.5%, ETH ±16/12/8/4%, SOL ±24/18/12/6%, HYPE/META ±28/21/14/7%); do not assume two assets match. Regenerate every tab from the JSON when updating. As of 2026-10-07 the endpoint returns BTC, CL, ETH, HYPE, META, MSTR, MU, NEAR, SOL, SPCX, US100, US500, XAU and ZEC.
 - SOL uses the same strike step sizes and SCAN vol shocks as HYPE, but its own spot shocks, tail weights, and cross-margin fractions (Long ITM 25%, Short ITM 18%, Short OTM 12%).
 - The Mark Price reference-exchange table (`fern/pages/dated-options/mark-price.mdx`) only lists BTC, ETH, and HYPE; SOL and US500 are not listed there.
 - The Portfolio Margin `Parameters` section at the bottom of `portfolio-margin.mdx` contains constants that are mostly shared across assets; `MIN_VOL_SHOCK_UP` and `HEDGED_MARGIN_FACTOR` are the exceptions (HYPE/SOL = 60% / 1.5% vs BTC/ETH/US500 = 40% / 1%).
-- Min-delta coefficients (Unhedged / Hedged Margin Factor) as of 2026-10-02: BTC, ETH, US500, US100, XAU 0.2% / 0.1%; HYPE, NEAR, SOL, STRK, META, SPCX 0.3% / 0.15%; ZEC, CL, MSTR, NET 0.5% / 0.25%; MU 5% / 2.5%. Raw config values convert ×100 (`0.002` → 0.2%). When changing them, also recompute the BTC example calculation below the table.
+- Min-delta coefficients (Unhedged / Hedged Margin Factor) as of 2026-10-02: BTC, ETH, US500, US100, XAU 0.2% / 0.1%; HYPE, NEAR, SOL, STRK, META, SPCX, LLY, TSLA 0.3% / 0.15%; ZEC, CL, MSTR, NET 0.5% / 0.25%; MU 5% / 2.5%. Raw config values convert ×100 (`0.002` → 0.2%). When changing them, also recompute the BTC example calculation below the table.
 - ZEC options are present on `main` as of 2026-09-22 (instrument page, sidebar entry, margin requirements tab, portfolio margin SCAN tab and min-delta row) even though an earlier note recorded their removal. Check the live files rather than trusting this file for ZEC status.
 
 ## Last updated
 
-2026-12-07
+2026-12-09

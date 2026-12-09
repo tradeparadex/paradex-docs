@@ -556,6 +556,12 @@ navigation:
             - page: NET Options
               slug: net-options
               path: ./pages/instruments-guide/dated-options/net-usd.mdx
+            - page: LLY Options
+              slug: lly-options
+              path: ./pages/instruments-guide/dated-options/lly-usd.mdx
+            - page: TSLA Options
+              slug: tsla-options
+              path: ./pages/instruments-guide/dated-options/tsla-usd.mdx
             - page: US500 Options
               slug: us500-options
               path: ./pages/instruments-guide/dated-options/us500-usd.mdx

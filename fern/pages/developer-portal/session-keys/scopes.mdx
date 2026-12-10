@@ -106,9 +106,8 @@ These routes also require `trade:rfq`, and more besides:
 
 An RFQ execution settles as a block trade, which session limits could not bound, so a session can use these routes only when:
 
-- its grant caps nothing, with every limit `"none"` and `markets` `["*"]`. Every grant without a builder meets this today;
-- its grant names no builder, or names one Paradex has enabled RFQs for. See [RFQs through a builder session](/api/builder-codes/orders#rfqs-through-a-builder-session);
-- RFQ for sessions is available for the account. Access may be limited during rollout.
+- its grant caps nothing, with every limit `"none"` and `markets` `["*"]`. Every grant without a builder meets this today. For a grant that approves a builder, see [RFQs through a builder session](/api/builder-codes/orders#rfqs-through-a-builder-session);
+- the owner has enabled RFQ on the account once with the main key.
 
 Otherwise RFQ create, execute and drafts return `403 REQUEST_NOT_ALLOWED`, and `POST /v1/account/paradigm/enable` returns `403 INVALID_TOKEN_SCOPE`. An account that is not deployed on chain yet, such as one [opened by its first grant](/api/session-keys/create-a-session#open-a-new-account-with-the-first-grant) and not funded, gets `400 NOT_ONBOARDED` on every RFQ route.
 

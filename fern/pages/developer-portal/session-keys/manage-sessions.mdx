@@ -31,7 +31,7 @@ A main key session is a JWT the account obtained with its own key. JWTs from sub
 | `issued_at` | integer | When the owner signed the grant, in milliseconds |
 | `expires_at` | integer | When the session expires, in milliseconds |
 | `revoked_at` | integer | When the session was revoked, in milliseconds, or `0` |
-| `open_order_count` | integer | The session's resting orders and untriggered stops, for display. Only on the first page of `GET /v2/sessions`, for an active or revoked session, and absent when unknown. May be limited during rollout. |
+| `open_order_count` | integer | The session's resting orders and untriggered stops, for display. Only on the first page of `GET /v2/sessions`, for an active or revoked session, and absent when unknown. |
 
 ```json
 {
@@ -159,7 +159,7 @@ The change takes effect within seconds. Only the owner's main key session can se
 | 400 | `INVALID_REQUEST_PARAMETER` | `allowed_cidrs` is missing, has more than 50 entries, or holds an invalid CIDR |
 | 403 | `INVALID_TOKEN_SCOPE` | The caller is a session |
 | 403 | `UNAUTHORIZED_ERROR` | The caller is a subkey, readonly token or other JWT that is not the owner's main key session |
-| 403 | `SESSIONS_DISABLED` | Sessions are not available for this account yet |
+| 403 | `SESSIONS_DISABLED` | Sessions are not enabled for this account |
 | 404 | `NOT_FOUND` | The grant id is unknown or belongs to another owner |
 | 409 | `SESSION_REVOKED` | The session is revoked |
 

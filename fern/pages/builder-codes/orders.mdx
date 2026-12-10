@@ -144,7 +144,7 @@ Orders and fills that name a builder include the builder fields. They are omitte
 
 An execute naming a builder is accepted only if all of the following hold:
 
-- Paradex has enabled builder fees on RFQs for the account. Until it has, the execute is refused with `403` `BUILDER_CODES_NOT_ENABLED` and the message `builder fees on block trades are not enabled for this account`, because an RFQ execution settles as a block trade.
+- Builder fees on RFQs are enabled for the account. When they are not, the execute is refused with `403` `BUILDER_CODES_NOT_ENABLED` and the message `builder fees on block trades are not enabled for this account`, because an RFQ execution settles as a block trade.
 - The account holds a live [approval](/api/builder-codes/approvals) of the builder, and `builder_fee_rate` is at or below its ceiling.
 - `builder` is a Paradex account that has completed onboarding, and is not the executing account.
 - An execute sent through a session names the builder that session's grant approves.
@@ -160,7 +160,7 @@ The first four are checked when the execute is sent, with the codes in [Errors](
 
 Wait for a `TRADE` event or a `RESULT` `FAILED` before you tell the user the outcome, and do not time out after a few seconds. A `QUOTE` event for your own order (role `TAKER`) with state `CLOSED` and close reason `NO_MATCH` is also final: nothing filled.
 
-Keep the execute price between the `min_price` and `max_price` that [Get RFQ market data](/api/prod/rfqs/rfq-bbo) returns. In the next Paradigm release, an execute outside that band is refused with error `3409` and a `RESULT` `FAILED` that names the edge price, for example `Order price 41 is below 1417, the lowest price this RFQ can trade at inside the venue price bands`. Until then, such an execute matches nothing and gets no `RESULT` `FAILED`: the RFQ expires.
+Keep the execute price between the `min_price` and `max_price` that [Get RFQ market data](/api/prod/rfqs/rfq-bbo) returns. Check the price against that band before you let the user execute, for example before enabling the buy button: an out-of-band execute still gets a `202`. In the next Paradigm release, an execute outside that band is refused with error `3409` and a `RESULT` `FAILED` that names the edge price, for example `Order price 41 is below 1417, the lowest price this RFQ can trade at inside the venue price bands`. Until then, such an execute matches nothing and gets no `RESULT` `FAILED`: the RFQ expires.
 
 ### RFQs through a builder session
 
@@ -168,21 +168,13 @@ A session whose grant approves a builder can create and execute RFQs when all of
 
 - The grant lists the `trade:rfq` scope.
 - The grant caps nothing: every limit is `"none"` and `markets` is `["*"]`. A grant with any limit is refused.
-- Paradex has enabled RFQs for the builder. During rollout this is limited to builders Paradex has selected.
-- The account owner has enabled RFQ once with the main key. A session cannot do this itself. See [Scopes](/api/session-keys/scopes).
+- The account owner has enabled RFQ once with the main key. See [Enabling RFQ on the account](#enabling-rfq-on-the-account).
 
 Otherwise RFQ create, execute and drafts return `403` `REQUEST_NOT_ALLOWED`. The session's executes may name only its grant's builder. Revoking the account's approval of the builder also ends the sessions whose grants approve it, and cancels their resting orders and the open RFQs they created.
 
-### What Paradex enables, and for whom
+### Enabling RFQ on the account
 
-Builder RFQs need four things switched on. Each one is keyed on a different account, so check all four when an RFQ request is refused.
-
-| What | Keyed on | Who asks | Error until enabled |
-| --- | --- | --- | --- |
-| RFQs through sessions that approve the builder | The builder | The builder asks Paradex. The grant also needs the `trade:rfq` scope and no session limits. | `403` `REQUEST_NOT_ALLOWED` |
-| Builder fees on RFQ executions | Each executing account, that is each end user | Paradex enables it per account during rollout. | `403` `BUILDER_CODES_NOT_ENABLED` |
-| Builder approvals and grants that approve a builder | The account owner | Paradex enables it per account during rollout. | `403` `BUILDER_CODES_NOT_ENABLED` |
-| RFQ on the account | The account | The owner enables it once with `POST /v1/account/paradigm/enable`, from the main key. | `403` `RFQ_NOT_ENABLED` |
+Builder RFQs need no setup from Paradex. The one step is the user's: the account owner calls `POST /v1/account/paradigm/enable` once, with the main key. A session cannot do this itself, and until it is done RFQ requests return `403` `RFQ_NOT_ENABLED`. See [Scopes](/api/session-keys/scopes).
 
 With `@paradex/sdk` 0.12.1 or later, a builder app asks for the scope when it opens the session, and the owner enables RFQ once:
 

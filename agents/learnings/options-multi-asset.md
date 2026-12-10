@@ -95,15 +95,23 @@ When adding a new options underlying, update the instrument config page, sidebar
 - `strike_steps = '{}'`, so no strike step tabs. Perp pages already existed.
 - `fern` CLI wasn't on PATH, so `fern check` was not run; `vale` passed.
 
+## AAPL and SNDK specifics (tenth and eleventh single-stock dated options)
+
+- AAPL (`aapl-usd.mdx`) and SNDK (`sndk-usd.mdx`), added 2026-12-10 from the same `prod_options_all.sql` batch. Both copy `tsla-usd.mdx` (NVDA source set: Stork 2 open hours, Block Scholes, Binance, Hyperliquid, OKX 1 each, Lighter 0.7, Closing/Internal Price; 6.7 open / 5.7 closing). Bybit is left off the pages even where the perp mapping has it.
+- AAPL sources come from the user's perp listing SQL (Stork `AAPL_24_5`, Block Scholes spot, perps on Binance, Bybit, OKX, Hyperliquid, Lighter). SNDK had no mapping file, so its sources are an **assumption** (all venues list it on 2026-12-10); confirm with the team.
+- AAPL: 0.01 USD tick, 0.1 increment, 1,000 max order, 10,000 position limit. Cross margin 40/30/20%, min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%, SCAN ±27/20.25/13.5/6.75%, vol +64% / -35.2%, tails 20.45/40.91/27/13.5/3.38/1.5/0.84/0.54%.
+- SNDK: 0.01 USD tick, 1 increment, 2,500 max order, 25,000 position limit. Cross margin 55/40/27.5%, min-delta 0.5% / 0.25%, `MIN_VOL_SHOCK_UP` 90%, SCAN ±39/29.25/19.5/9.75%, vol +96% / -52.8% (the NET ladder). Both match the live endpoint.
+- Both perp pages already existed; `strike_steps = '{}'`, so no strike step tabs.
+
 ## Gotchas
 
 - Portfolio Margin SCAN scenarios (spot shocks, vol shocks, tail weights) are sourced from the live endpoint `https://api.prod.paradex.trade/v1/system/portfolio-margin-config`. Each asset has its own spot-shock ladder and tail weights (e.g. BTC/US500 ±14/10.5/7/3.5%, ETH ±16/12/8/4%, SOL ±24/18/12/6%, HYPE/META ±28/21/14/7%); do not assume two assets match. Regenerate every tab from the JSON when updating. As of 2026-10-07 the endpoint returns BTC, CL, ETH, HYPE, META, MSTR, MU, NEAR, SOL, SPCX, US100, US500, XAU and ZEC.
 - SOL uses the same strike step sizes and SCAN vol shocks as HYPE, but its own spot shocks, tail weights, and cross-margin fractions (Long ITM 25%, Short ITM 18%, Short OTM 12%).
 - The Mark Price reference-exchange table (`fern/pages/dated-options/mark-price.mdx`) only lists BTC, ETH, and HYPE; SOL and US500 are not listed there.
 - The Portfolio Margin `Parameters` section at the bottom of `portfolio-margin.mdx` contains constants that are mostly shared across assets; `MIN_VOL_SHOCK_UP` and `HEDGED_MARGIN_FACTOR` are the exceptions (HYPE/SOL = 60% / 1.5% vs BTC/ETH/US500 = 40% / 1%).
-- Min-delta coefficients (Unhedged / Hedged Margin Factor) as of 2026-10-02: BTC, ETH, US500, US100, XAU 0.2% / 0.1%; HYPE, NEAR, SOL, STRK, META, SPCX, LLY, TSLA 0.3% / 0.15%; ZEC, CL, MSTR, NET 0.5% / 0.25%; MU 5% / 2.5%. Raw config values convert ×100 (`0.002` → 0.2%). When changing them, also recompute the BTC example calculation below the table.
+- Min-delta coefficients (Unhedged / Hedged Margin Factor) as of 2026-10-02: BTC, ETH, US500, US100, XAU 0.2% / 0.1%; HYPE, NEAR, SOL, STRK, META, SPCX, LLY, TSLA, AAPL 0.3% / 0.15%; ZEC, CL, MSTR, NET, SNDK 0.5% / 0.25%; MU 5% / 2.5%. Raw config values convert ×100 (`0.002` → 0.2%). When changing them, also recompute the BTC example calculation below the table.
 - ZEC options are present on `main` as of 2026-09-22 (instrument page, sidebar entry, margin requirements tab, portfolio margin SCAN tab and min-delta row) even though an earlier note recorded their removal. Check the live files rather than trusting this file for ZEC status.
 
 ## Last updated
 
-2026-12-09
+2026-12-10

@@ -568,6 +568,9 @@ navigation:
             - page: SNDK Options
               slug: sndk-options
               path: ./pages/instruments-guide/dated-options/sndk-usd.mdx
+            - page: MSFT Options
+              slug: msft-options
+              path: ./pages/instruments-guide/dated-options/msft-usd.mdx
             - page: US500 Options
               slug: us500-options
               path: ./pages/instruments-guide/dated-options/us500-usd.mdx

@@ -5,10 +5,6 @@ subtitle: Let a short lived key trade for an account without ever holding withdr
 
 A session key is a Stark key pair your app generates and the account owner authorizes once, by signing a **session grant** with their wallet. Until the grant expires or is revoked, the session key can sign in, read the account, deposit into it and trade within the scopes the grant lists. It can never withdraw or transfer funds, and it can never manage keys, tokens or other sessions, or register passkeys.
 
-<Note>
-Session keys and passkeys are rolling out gradually, so access may be limited during rollout. A request from an account that does not have access yet returns `403 SESSIONS_DISABLED`.
-</Note>
-
 ## When to use a session key
 
 | You want to | Use |

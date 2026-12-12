@@ -17,6 +17,10 @@ Each environment computes stats from its own fills, so testnet stats reflect tes
 GET /v1/builders/{builder_account}/stats
 ```
 
+<Note>
+A builder testing alone, or with one or two test accounts, gets `404` here, even after its fills have settled.
+</Note>
+
 Returns one builder's totals over each window: `24h`, `7d`, `30d` and `all`, shortest first. A window with no paid fill, or with fewer than 3 paying users, is returned with zeros. A builder with fewer than 3 paying users in every window, including one with no paid fill at all, returns `404`.
 
 ```json
@@ -52,6 +56,10 @@ Returns one builder's totals over each window: `24h`, `7d`, `30d` and `all`, sho
 GET /v1/builders/leaderboard?window=7d
 ```
 
+<Note>
+A builder testing alone, or with one or two test accounts, is not listed.
+</Note>
+
 Returns up to the top 100 builders over a window, ranked by fees paid, then by volume. Only builders with at least 3 paying users in the window are ranked. When no builder qualifies, `results` is an empty list.
 
 | Query parameter | Values | Default |
@@ -82,4 +90,4 @@ Each result has the same fields as builder stats, plus `rank`, starting at `1` f
 | HTTP | Meaning |
 | --- | --- |
 | `400` | The builder address or the `window` value is invalid. |
-| `404` | Builder stats: the builder has no window with at least 3 paying users. Both endpoints: stats have not been computed yet, or are not available yet during rollout. |
+| `404` | Builder stats: the builder has no window with at least 3 paying users. Both endpoints: stats have not been computed yet. |

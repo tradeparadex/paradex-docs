@@ -15,7 +15,7 @@ Builder Codes work in three steps:
 2. **The builder attaches itself to the user's trades.** Each order names the `builder` and a `builder_fee_rate` at or below the ceiling, and is signed with the builder fields included. See [Attaching a builder to orders](/api/builder-codes/orders).
 3. **Every fill pays the builder.** When an order fills, the builder fee is debited from the user and credited to the builder in USDC, in the same settlement as the trade.
 
-A builder can charge its fee in two ways, each enabled by Paradex per account:
+A builder can charge its fee in two ways:
 
 - **Order book orders**, placed with `POST /v1/orders` or the WebSocket. See [Order fields](/api/builder-codes/orders#order-fields).
 - **RFQ executions**, sent with `POST /v1/rfqs/{rfq_id}/execute`. The taker pays the fee on every leg. See [Builder fees on RFQ executions](/api/builder-codes/orders#builder-fees-on-rfq-executions).
@@ -41,9 +41,7 @@ Builders can follow their earnings with the public [stats and leaderboard](/api/
 
 `builder_fee_rate` is a decimal fraction of the fill's notional: `"0.0005"` is 5 bps (0.05%). It must be above zero and have at most 8 decimal places.
 
-{/* TODO: Confirm the caps below are set on chain in every environment these pages are published for. */}
-
-Fees are also capped per market kind (perpetuals and futures, options, and spot), at a level Paradex sets on chain and can change. The cap is 25 bps (`0.0025`) for every kind, and option fees are also capped at 12.5% of the premium. On prod, builder fees are switched on after an initial testing period; until Paradex announces them live there, build and test on testnet, as prod refuses builder requests with errors such as `403 BUILDER_CODES_NOT_ENABLED`. An order whose `builder_fee_rate` is above its market's cap is rejected, never reduced to the cap, and a market kind whose cap is `0` accepts no builder orders.
+Fees are also capped per market kind (perpetuals and futures, options, and spot), at a level Paradex sets on chain and can change. The cap is 25 bps (`0.0025`) for every kind, and option fees are also capped at 12.5% of the premium. An order whose `builder_fee_rate` is above its market's cap is rejected, never reduced to the cap, and a market kind whose cap is `0` accepts no builder orders.
 
 The rate on an order must also be at or below the ceiling the user approved for that builder. A ceiling can be at most the approval maximum Paradex sets, currently `0.0025` (25 bps), so a ceiling can sit above an effective cap, such as an option's premium cap or a lowered cap, but no order can use more than the cap.
 

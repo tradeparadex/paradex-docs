@@ -8,8 +8,6 @@ A passkey lets a device open sessions on an account without asking the wallet ea
 A passkey is never the account's login or owner. Sessions it opens can trade within the ceiling, but can never withdraw or transfer funds, approve a builder, change the ceiling or register another passkey.
 
 <Note>
-Passkeys are rolling out gradually, so access may be limited during rollout. A request from an account that does not have access yet returns `403 PASSKEYS_DISABLED` or `403 SESSIONS_DISABLED`.
-
 Passkeys are currently first party only. The challenge endpoint returns the one relying party ID (`rp_id`) a passkey can use, and WebAuthn ties a passkey to that domain, so apps on other domains cannot register or use passkeys.
 </Note>
 
@@ -177,7 +175,7 @@ Content-Type: application/json
 | 400 | `PASSKEY_RP_ID_NOT_ALLOWED` | The `rpId` is not allowed |
 | 400 | `PASSKEY_CHALLENGE_INVALID` | The challenge is unknown, expired or already used |
 | 400 | `PASSKEY_ALREADY_REGISTERED` | The credential, or the grant's nonce, is already registered |
-| 403 | `PASSKEYS_DISABLED`, `SESSIONS_DISABLED` | Not available for this account yet |
+| 403 | `PASSKEYS_DISABLED`, `SESSIONS_DISABLED` | Not enabled for this account |
 
 ## Open a session with a passkey
 
@@ -243,7 +241,7 @@ Content-Type: application/json
 | 400 | `PASSKEY_CHALLENGE_INVALID` | The nonce is unknown, expired or already used, or the assertion is not over this mint |
 | 400 | `PASSKEY_SIGN_COUNT_REGRESSION` | The authenticator's counter went backwards, which can mean a cloned authenticator |
 | 400 | `SESSION_KEY_IN_USE` | The session key is already registered on the account |
-| 403 | `PASSKEYS_DISABLED`, `SESSIONS_DISABLED` | Not available for this account yet |
+| 403 | `PASSKEYS_DISABLED`, `SESSIONS_DISABLED` | Not enabled for this account |
 | 404 | `PASSKEY_NOT_FOUND` | No passkey has this credential id, or the assertion does not verify against it |
 
 ## List passkeys

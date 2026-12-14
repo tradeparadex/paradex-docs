@@ -571,6 +571,9 @@ navigation:
             - page: MSFT Options
               slug: msft-options
               path: ./pages/instruments-guide/dated-options/msft-usd.mdx
+            - page: AMD Options
+              slug: amd-options
+              path: ./pages/instruments-guide/dated-options/amd-usd.mdx
             - page: US500 Options
               slug: us500-options
               path: ./pages/instruments-guide/dated-options/us500-usd.mdx

@@ -1,0 +1,19 @@
+## v1.176.0
+
+<ChangelogTags tags={["UI", "API"]} />
+
+#### UI
+
+* The trade page chart shows its first candles sooner on slower connections.
+* Fixed the `100%` size slider setting sizing orders beyond `Available to trade`.
+* Vault pages no longer download the full vault list summary every 30 seconds.
+* The `Settings` page no longer describes sessions, passkeys, builder approvals or address import as coming soon.
+* The `funding rates` table on the `Markets` page updates with less lag.
+* The `VTF` list's performance column is now labeled `30D`, matching the period its charts show.
+* Long trade histories on the `Portfolio` page load faster.
+* Fordefi wallets with an existing account now see a support link instead of looping back to the same login error.
+
+#### API
+
+* Fixed `reduce-only` replacement orders sent right after a fill being reversed instead of rejected.
+

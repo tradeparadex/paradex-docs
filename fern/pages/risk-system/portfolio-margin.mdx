@@ -41,7 +41,7 @@ $$
 where:
 - **DTE Floor** = 1
 - **Vega Power** = 0.30 (30%) if DTE < 30, or 0.13 (13%) if DTE ≥ 30
-- **Min Vol Shock Up** — floor applied to the upside vol shock: 40% for BTC/ETH/US500/US100/XAU, 60% for HYPE/NEAR/SOL/STRK/META/SPCX/NVDA/ANT/LLY/TSLA/AAPL/MSFT/AMD, 90% for ZEC/CL/MU/MSTR/NET/SNDK
+- **Min Vol Shock Up** — floor applied to the upside vol shock: 40% for BTC/ETH/US500/US100/XAU, 60% for HYPE/NEAR/SOL/STRK/META/SPCX/NVDA/ANT/LLY/TSLA/AAPL/MSFT/AMD/AMZN, 90% for ZEC/CL/MU/MSTR/NET/SNDK
 
 DTE Floor and Vega Power are common across all assets; Min Vol Shock Up differs per asset as shown above.
 
@@ -770,6 +770,36 @@ Spot shocks, vol shocks, and tail weights differ per asset. The 24-scenario stru
 | 24 | +500% | +64% | 0.7% |
 
   </Tab>
+  <Tab title="AMZN">
+
+| Scenario | Spot shock | Vol shock | Weight |
+|:--------:|:----------:|:---------:|:------:|
+| 1 | +27% | +64% | 100% |
+| 2 | +20.25% | +64% | 100% |
+| 3 | +20.25% | -35.2% | 100% |
+| 4 | +13.5% | +64% | 100% |
+| 5 | +13.5% | -35.2% | 100% |
+| 6 | +6.75% | +64% | 100% |
+| 7 | +6.75% | -35.2% | 100% |
+| 8 | 0% | +64% | 100% |
+| 9 | 0% | -35.2% | 100% |
+| 10 | -6.75% | +64% | 100% |
+| 11 | -6.75% | -35.2% | 100% |
+| 12 | -13.5% | +64% | 100% |
+| 13 | -13.5% | -35.2% | 100% |
+| 14 | -20.25% | +64% | 100% |
+| 15 | -20.25% | -35.2% | 100% |
+| 16 | -27% | +64% | 100% |
+| 17 | -66% | +64% | 20.45% |
+| 18 | -33% | +64% | 40.91% |
+| 19 | +50% | +64% | 27% |
+| 20 | +100% | +64% | 13.5% |
+| 21 | +200% | +64% | 3.38% |
+| 22 | +300% | +64% | 1.5% |
+| 23 | +400% | +64% | 0.84% |
+| 24 | +500% | +64% | 0.54% |
+
+  </Tab>
 </Tabs>
 
 ## Minimum delta requirement
@@ -814,6 +844,7 @@ $$
 | SNDK  | 0.5%                   | 0.25%                |
 | MSFT  | 0.3%                   | 0.15%                |
 | AMD   | 0.3%                   | 0.15%                |
+| AMZN  | 0.3%                   | 0.15%                |
 
 <Accordion title="Example calculation">
 

@@ -113,15 +113,20 @@ When adding a new options underlying, update the instrument config page, sidebar
 - AMD (`amd-usd.mdx`, added 2026-12-14) copies `aapl-usd.mdx` (NVDA source set: Stork, Block Scholes, Binance, Hyperliquid, OKX, Lighter; 6.7 open / 5.7 closing). Sources are inferred from the AMD perp mapping in the user's listing SQL (Stork `AMD_24_5`, Block Scholes spot, perps on Binance, OKX, Hyperliquid, Lighter; no Bybit). Pyth isn't in the known Pyth stock list, so it is not used.
 - Values: 0.1 USD tick, 0.1 increment, 500 max order, 5,000 position limit. Cross margin 50/35/25%, min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%, SCAN ±35/26.25/17.5/8.75% (STRK ladder), vol +64% / -35.2%, tails 26.52/53.03/35/17.5/4.38/1.94/1.09/0.7%. Matches the live endpoint.
 
+## AMZN specifics (fourteenth single-stock dated option)
+
+- AMZN (`amzn-usd.mdx`, added 2026-12-15) copies `aapl-usd.mdx` (NVDA source set, 6.7 open / 5.7 closing), inferred from the AMZN perp mapping in the user's listing SQL (Stork `AMZN_24_5`, Block Scholes spot, perps on Binance, Bybit, OKX, Hyperliquid, Lighter; Bybit left off the page).
+- Values: 0.01 USD tick, 1 AMZN increment, 1,000 max order, 10,000 position limit. Cross margin 40/30/20%, min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%, SCAN identical to AAPL (±27/20.25/13.5/6.75%, tails 20.45/40.91/27/13.5/3.38/1.5/0.84/0.54%). Matches the live endpoint.
+
 ## Gotchas
 
 - Portfolio Margin SCAN scenarios (spot shocks, vol shocks, tail weights) are sourced from the live endpoint `https://api.prod.paradex.trade/v1/system/portfolio-margin-config`. Each asset has its own spot-shock ladder and tail weights (e.g. BTC/US500 ±14/10.5/7/3.5%, ETH ±16/12/8/4%, SOL ±24/18/12/6%, HYPE/META ±28/21/14/7%); do not assume two assets match. Regenerate every tab from the JSON when updating. As of 2026-10-07 the endpoint returns BTC, CL, ETH, HYPE, META, MSTR, MU, NEAR, SOL, SPCX, US100, US500, XAU and ZEC.
 - SOL uses the same strike step sizes and SCAN vol shocks as HYPE, but its own spot shocks, tail weights, and cross-margin fractions (Long ITM 25%, Short ITM 18%, Short OTM 12%).
 - The Mark Price reference-exchange table (`fern/pages/dated-options/mark-price.mdx`) only lists BTC, ETH, and HYPE; SOL and US500 are not listed there.
 - The Portfolio Margin `Parameters` section at the bottom of `portfolio-margin.mdx` contains constants that are mostly shared across assets; `MIN_VOL_SHOCK_UP` and `HEDGED_MARGIN_FACTOR` are the exceptions (HYPE/SOL = 60% / 1.5% vs BTC/ETH/US500 = 40% / 1%).
-- Min-delta coefficients (Unhedged / Hedged Margin Factor) as of 2026-10-02: BTC, ETH, US500, US100, XAU 0.2% / 0.1%; HYPE, NEAR, SOL, STRK, META, SPCX, LLY, TSLA, AAPL, MSFT, AMD 0.3% / 0.15%; ZEC, CL, MSTR, NET, SNDK 0.5% / 0.25%; MU 5% / 2.5%. Raw config values convert ×100 (`0.002` → 0.2%). When changing them, also recompute the BTC example calculation below the table.
+- Min-delta coefficients (Unhedged / Hedged Margin Factor) as of 2026-10-02: BTC, ETH, US500, US100, XAU 0.2% / 0.1%; HYPE, NEAR, SOL, STRK, META, SPCX, LLY, TSLA, AAPL, MSFT, AMD, AMZN 0.3% / 0.15%; ZEC, CL, MSTR, NET, SNDK 0.5% / 0.25%; MU 5% / 2.5%. Raw config values convert ×100 (`0.002` → 0.2%). When changing them, also recompute the BTC example calculation below the table.
 - ZEC options are present on `main` as of 2026-09-22 (instrument page, sidebar entry, margin requirements tab, portfolio margin SCAN tab and min-delta row) even though an earlier note recorded their removal. Check the live files rather than trusting this file for ZEC status.
 
 ## Last updated
 
-2026-12-14
+2026-12-15

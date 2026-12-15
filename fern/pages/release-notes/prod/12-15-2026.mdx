@@ -1,0 +1,21 @@
+## v1.176.1
+
+<ChangelogTags tags={["UI", "API"]} />
+
+#### UI
+
+* `Paradex Wrapped 2026` tells your trading year as a scrolling story with shareable cards.
+* The `Deposit` button now enables at once after `Max`, a paste, or on the `Paradex Bridge`.
+* The `Withdraw` form's `Continue` button now enables sooner, without waiting for the bridge fee quote.
+* Order book updates now arrive steadily, every `50ms` on desktop and `100ms` on mobile.
+* `Deposit` now opens with your wallet balances already shown, from any `Deposit` button.
+* Pages load less image data, with the biggest savings for signed-in users and the `markets` menu.
+* The order book no longer shades levels inside the spread as `RPI`.
+* Block explorer transaction and block pages now show fees, gas used and gas prices.
+* Fixed the order size field sometimes losing a quickly typed size after the leverage slider was used.
+
+#### API
+
+* Slow `markets_summary` WebSocket subscribers now receive each market's latest summary instead of being disconnected.
+* Logging out now ends the session even if the browser cancels the request.
+

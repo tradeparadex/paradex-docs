@@ -1,7 +1,7 @@
 asyncapi: 2.6.0
 info:
     title: WebSocket channels
-    version: 1.9.2
+    version: 1.9.4
     description: |
         Channels for real-time updates.
 
@@ -171,7 +171,7 @@ channels:
                 payload:
                     $ref: '#/components/schemas/ResponsesMarketSummaryResp'
                 summary: Public websocket channel for updates of available markets
-                description: 'Subscribe to market summary messages for specific markets or all markets. Supports markets_summary (all markets) and markets_summary.{market_symbol} (specific market) dot-encoded patterns, plus a scoped mutable-filter mode: subscribe with a `markets` array (present, even empty) to filter to a specific set and change that set in place via modify_subscription without re-subscribing. A scoped subscription is sent the current summary of each market as it names it, on subscribe and on modify_subscription, then the market''s updates.'
+                description: 'Subscribe to market summary messages for specific markets or all markets. Supports markets_summary (all markets) and markets_summary.{market_symbol} (specific market) dot-encoded patterns, plus a scoped mutable-filter mode: subscribe with a `markets` array (present, even empty) to filter to a specific set and change that set in place via modify_subscription without re-subscribing. A scoped subscription is sent the current summary of each market as it names it, on subscribe and on modify_subscription, then the market''s updates. A subscriber slower than the stream gets each market''s latest summary and may skip superseded ones.'
         x-fern-display-name: markets_summary[.{market_symbol}]
     /mmp:
         subscribe:
@@ -1048,7 +1048,7 @@ channels:
                 payload:
                     $ref: '#/components/schemas/ResponsesPriceBookUpdate'
                 summary: Public websocket channel for orderbook updates, as periodic snapshots of depth 15 or as full-depth incremental deltas
-                description: 'Public websocket channel for orderbook updates. The snapshot and interactive feeds send snapshots of depth 15 at most every 50ms or 100ms, optionally grouped by price tick. The deltas and interactive_deltas feeds take no parameters: each sends one full-depth snapshot on subscribe and then incremental updates, and neither applies price tick grouping. The interactive and interactive_deltas feeds include RPI orders; snapshot and deltas exclude them.'
+                description: 'Public websocket channel for orderbook updates. The snapshot and interactive feeds send a snapshot of depth 15 on each tick of their refresh rate when the book has changed, optionally grouped by price tick: snapshot every 50ms or 100ms, interactive every 50ms, 100ms, 200ms or 400ms. The deltas and interactive_deltas feeds take no parameters: each sends one full-depth snapshot on subscribe and then incremental updates, and neither applies price tick grouping. The interactive and interactive_deltas feeds include RPI orders; snapshot and deltas exclude them.'
         x-fern-display-name: order_book.{market_symbol}.{feed_type}@15@{refresh_rate}[@{price_tick}]
     /orders.{market_symbol}:
         parameters:
@@ -1272,11 +1272,15 @@ components:
                     - "100"
                 type: string
         refresh_rate:
-            description: Rate of sending updates (used in BBO channels)
+            description: Rate of sending updates. Each channel accepts some of these values; its description lists which
             schema:
                 enum:
                     - 50ms
                     - 100ms
+                    - 200ms
+                    - 400ms
+                    - 500ms
+                    - 1000ms
                 type: string
         rfq_id:
             description: Paradigm-issued RFQ id; scopes the subscription to a single RFQ
@@ -3065,7 +3069,7 @@ components:
             name: marketsummaryresp
             title: MarketSummaryResp
             summary: Public websocket channel for updates of available markets
-            description: 'Subscribe to market summary messages for specific markets or all markets. Supports markets_summary (all markets) and markets_summary.{market_symbol} (specific market) dot-encoded patterns, plus a scoped mutable-filter mode: subscribe with a `markets` array (present, even empty) to filter to a specific set and change that set in place via modify_subscription without re-subscribing. A scoped subscription is sent the current summary of each market as it names it, on subscribe and on modify_subscription, then the market''s updates.'
+            description: 'Subscribe to market summary messages for specific markets or all markets. Supports markets_summary (all markets) and markets_summary.{market_symbol} (specific market) dot-encoded patterns, plus a scoped mutable-filter mode: subscribe with a `markets` array (present, even empty) to filter to a specific set and change that set in place via modify_subscription without re-subscribing. A scoped subscription is sent the current summary of each market as it names it, on subscribe and on modify_subscription, then the market''s updates. A subscriber slower than the stream gets each market''s latest summary and may skip superseded ones.'
             tags:
                 - name: market
         ResponsesMmpEventResp:
@@ -3095,7 +3099,7 @@ components:
             name: pricebookupdate
             title: PriceBookUpdate
             summary: Public websocket channel for orderbook updates, as periodic snapshots of depth 15 or as full-depth incremental deltas
-            description: 'Public websocket channel for orderbook updates. The snapshot and interactive feeds send snapshots of depth 15 at most every 50ms or 100ms, optionally grouped by price tick. The deltas and interactive_deltas feeds take no parameters: each sends one full-depth snapshot on subscribe and then incremental updates, and neither applies price tick grouping. The interactive and interactive_deltas feeds include RPI orders; snapshot and deltas exclude them.'
+            description: 'Public websocket channel for orderbook updates. The snapshot and interactive feeds send a snapshot of depth 15 on each tick of their refresh rate when the book has changed, optionally grouped by price tick: snapshot every 50ms or 100ms, interactive every 50ms, 100ms, 200ms or 400ms. The deltas and interactive_deltas feeds take no parameters: each sends one full-depth snapshot on subscribe and then incremental updates, and neither applies price tick grouping. The interactive and interactive_deltas feeds include RPI orders; snapshot and deltas exclude them.'
             tags:
                 - name: market
         ResponsesRfqEventResp:

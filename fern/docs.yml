@@ -577,6 +577,12 @@ navigation:
             - page: AMZN Options
               slug: amzn-options
               path: ./pages/instruments-guide/dated-options/amzn-usd.mdx
+            - page: BB Options
+              slug: bb-options
+              path: ./pages/instruments-guide/dated-options/bb-usd.mdx
+            - page: NKE Options
+              slug: nke-options
+              path: ./pages/instruments-guide/dated-options/nke-usd.mdx
             - page: US500 Options
               slug: us500-options
               path: ./pages/instruments-guide/dated-options/us500-usd.mdx

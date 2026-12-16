@@ -4,14 +4,16 @@
 
 #### UI
 
-* The `Options` and `More` menus now open on hover, with redesigned dropdown menus.
+* The `Options` and `More` menus now open on hover, with redesigned dropdown menus, and `VTFs` has its own tab.
 * Buttons, inputs and cards use consistent corner radii across the app.
 * One `favorites` bar now appears on the futures, spot and options pages, and favorites can be reordered by dragging.
 * The order pane can be resized, and a `Perp`/`Options` toggle above it switches products for the same asset.
 * Market search now finds options, futures and spot markets from any tab.
+* Browser tab titles now show the price, market and Paradex, for example `48,199.3 • BTC-PERP • Paradex`.
 
 #### API
 
 * Linking an X account now asks you to retry when X is unavailable, instead of failing with a server error.
 * The API reference now documents the v2 markets and market summary endpoints.
+* `GET /v1/account/history` accepts `type=fee_savings_series` for cumulative fee savings over time, with the account's lifetime `trade_count`.
 

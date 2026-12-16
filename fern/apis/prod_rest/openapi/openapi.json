@@ -4,7 +4,7 @@
     "description": "The following describe Paradex API.\n\n## Server errors\n\nAny endpoint can answer a 5xx that its reference does not list. An endpoint\nlists a server error only when it returns one for a reason of its own, and\nthen says what to do about it.\n\n- Branch on the HTTP status, not on the body. A 5xx body is usually the JSON\n  error object, but one from the infrastructure in front of the API may not\n  be JSON at all.\n- `503` with `SERVICE_UNAVAILABLE` means the request could not be served in\n  time or a service it needs is unavailable, and is worth retrying later.\n  Other 5xx are unexpected failures.\n- Retry a read that answers 5xx with backoff.\n- A write that answers 5xx, or times out, may or may not have been applied.\n  Read the result back before retrying it: an order sent with a `client_id`\n  can be looked up with `GET /orders/by_client_id/{client_id}`.\n",
     "title": "Paradex REST API",
     "contact": {},
-    "version": "1.160.4"
+    "version": "1.161.1"
   },
   "paths": {
     "/account": {
@@ -182,7 +182,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Respond with requester's account information\n",
+        "description": "Respond with the requester's account history as a series of data points\nand their timestamps (ms).\n\n- `pnl`, `value`, `volume` and `fee_savings_series` accept the `alltime`,\n  `1h` and `8h` resolutions. `alltime` spans the account's whole history\n  in up to 100 points; `1h` and `8h` hold the most recent 100 points at\n  that interval.\n- `fee_savings_series` is the cumulative taker fee savings in USD. Its\n  response also carries `trade_count`, the account's lifetime number of\n  trades (order fills, block trades and liquidations; not settlements or\n  transfers), and three cumulative series on the same timestamps:\n  `saved_on_volume` (the taker notional the savings were earned on, USD),\n  `trades` (as `trade_count`, maker and taker, ending on `trade_count`\n  unless it is `[]`) and `fees_paid` (net of maker rebates, USD). Each is\n  `[]` when the account has no history, or when its length does not match\n  `data`. If the fee page figures could not be read, the response repeats\n  the last ones read; until a first read succeeds, `data` and every series\n  are `[]` with no `trade_count`, as for an account with no history.\n- `fee_savings` accepts `alltime` only and returns the lifetime taker fee\n  savings in USD as a single point.\n",
         "tags": [
           "Account"
         ],
@@ -200,7 +200,22 @@
                 "pnl",
                 "value",
                 "volume",
-                "fee_savings"
+                "fee_savings",
+                "fee_savings_series"
+              ]
+            }
+          },
+          {
+            "description": "Resolution of data",
+            "name": "resolution",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "alltime",
+                "1h",
+                "8h"
               ]
             }
           }
@@ -7487,6 +7502,238 @@
         ]
       }
     },
+    "/v2/markets": {
+      "get": {
+        "description": "Each market's own fields, with the spec the markets of each asset kind and base currency listed share, once per pair in configs, keyed by asset_kind and base_currency as the rows are. A config has the /v1/markets fields less the row's. A market's overrides hold the spec fields where it differs from its config in the same response: a null override means the market leaves that field out.",
+        "tags": [
+          "MarketsV2"
+        ],
+        "summary": "List available markets",
+        "operationId": "get-markets-v2",
+        "parameters": [
+          {
+            "description": "Comma-separated asset kinds to list, out of PERP, PERP_OPTION, OPTION, SPOT and FUTURE - example: PERP,SPOT",
+            "name": "asset_kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated base assets to list - example: BTC,ETH",
+            "name": "base_asset",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated symbols to list, at most 100 - example: BTC-USD-PERP,ETH-USD-PERP",
+            "name": "symbol",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Without asset_kind, base_asset and symbol: weak validator of the response; send it back in If-None-Match to get 304 while it is unchanged",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.MarketsV2Response"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified: the ETag sent in If-None-Match is still current"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "GZIP_REQUIRED: the response is sent gzip-encoded only, and Accept-Encoding does not accept gzip",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for every market",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      }
+    },
+    "/v2/markets/summary": {
+      "get": {
+        "description": "The summaries of the markets of the given symbols, asset kinds and base assets; symbol also takes the settlement currency. For dated options, the figures every option of a base asset shares are sent once, in underlyings, rather than on each row.",
+        "tags": [
+          "MarketsV2"
+        ],
+        "summary": "List market summaries",
+        "operationId": "get-markets-summary-v2",
+        "parameters": [
+          {
+            "description": "Comma-separated symbols to list, at most 100, the settlement currency included - example: BTC-USD-PERP,USDC",
+            "name": "symbol",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated asset kinds to list, out of PERP, PERP_OPTION, OPTION, SPOT and FUTURE. Required without symbol - example: PERP,OPTION",
+            "name": "asset_kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated base assets to list, of every asset kind listed. Required with OPTION and without symbol - example: BTC,ETH",
+            "name": "base_asset",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.MarketSummaryV2Response"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "GZIP_REQUIRED: the response is sent gzip-encoded only, and Accept-Encoding does not accept gzip",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      }
+    },
+    "/v2/markets/summary/underlyings": {
+      "get": {
+        "description": "Figures every dated option of a base asset shares, sent once per base: underlying price, funding and risk-free rates, the 24 hour volume of its dated calls and puts, and their open interest.",
+        "tags": [
+          "MarketsV2"
+        ],
+        "summary": "List the summary of each base asset with dated options",
+        "operationId": "get-markets-summary-underlyings-v2",
+        "parameters": [
+          {
+            "description": "Comma-separated base assets to list - example: BTC,ETH",
+            "name": "base_asset",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/responses.APIResults"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/responses.UnderlyingSummaryResp"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "GZIP_REQUIRED: the response is sent gzip-encoded only, and Accept-Encoding does not accept gzip",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      }
+    },
     "/v2/onboarding": {
       "post": {
         "description": "Onboard a new EVM account using SIWE signature",
@@ -11044,11 +11291,37 @@
               "type": "number"
             }
           },
+          "fees_paid": {
+            "description": "Cumulative fees paid net of maker rebates, in USD, on the timestamps\nof data; [] when its length does not match data. Set for type\nfee_savings_series only.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "saved_on_volume": {
+            "description": "Cumulative taker notional the fee savings were earned on, in USD, on\nthe timestamps of data; [] when its length does not match data. Set\nfor type fee_savings_series only.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
           "timestamps": {
             "description": "Ordered list of timestamps",
             "type": "array",
             "items": {
               "type": "integer"
+            }
+          },
+          "trade_count": {
+            "description": "Lifetime trades: order fills, block trades and liquidations, not\nsettlements or transfers. Equals the last point of trades unless\ntrades is []. Set for type fee_savings_series only.",
+            "type": "integer",
+            "example": 128
+          },
+          "trades": {
+            "description": "Cumulative trades (as trade_count), maker and taker, on the\ntimestamps of data; [] when its length does not match data. Set for\ntype fee_savings_series only.",
+            "type": "array",
+            "items": {
+              "type": "number"
             }
           }
         }
@@ -14286,6 +14559,283 @@
           }
         }
       },
+      "responses.MarketSummaryV2Resp": {
+        "type": "object",
+        "properties": {
+          "ask": {
+            "description": "Best ask price",
+            "type": "string",
+            "example": "30130.15"
+          },
+          "ask_iv": {
+            "description": "Ask implied volatility, for options, to 5 decimal places",
+            "type": "string",
+            "example": "0.2"
+          },
+          "ask_size": {
+            "description": "Size at best ask price",
+            "type": "string",
+            "example": "0.05"
+          },
+          "bid": {
+            "description": "Best bid price",
+            "type": "string",
+            "example": "30112.22"
+          },
+          "bid_iv": {
+            "description": "Bid implied volatility, for options, to 5 decimal places",
+            "type": "string",
+            "example": "0.2"
+          },
+          "bid_size": {
+            "description": "Size at best bid price",
+            "type": "string",
+            "example": "0.04"
+          },
+          "created_at": {
+            "description": "Market summary creation time",
+            "type": "integer"
+          },
+          "delta": {
+            "description": "Never sent. A dated option's delta is greeks.delta.",
+            "type": "string"
+          },
+          "external_fair_price": {
+            "description": "External fair price, calculated from spot price and an external basis: spot_price * (1 + external_basis). where external basis is the median basis rate on different external exchanges",
+            "type": "string",
+            "example": "29876.3"
+          },
+          "forward_rate": {
+            "description": "EWMA-smoothed annualized forward rate for dated options, to 6 decimal places",
+            "type": "string",
+            "example": "0.05"
+          },
+          "funding_interval_minutes": {
+            "description": "Period funding_rate is expressed over, in minutes (8h = 480), on the live summary only. Omitted for markets that do not accrue funding, such as spot and dated options.",
+            "type": "number",
+            "example": 480
+          },
+          "funding_rate": {
+            "description": "Raw funding rate over the instrument's own funding period, to 12 decimal places. Left out on dated options.",
+            "type": "string",
+            "example": "0.3"
+          },
+          "future_funding_rate": {
+            "description": "Smoothed funding rate of the base's perpetual future. Left out on dated options: see underlyings.",
+            "type": "string",
+            "example": "0.3"
+          },
+          "greeks": {
+            "description": "Greeks (delta, gamma, vega). Partial for perpetual futures.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.Greeks"
+              }
+            ]
+          },
+          "last_iv": {
+            "description": "Last traded price implied volatility, for options, to 5 decimal places",
+            "type": "string",
+            "example": "0.2"
+          },
+          "last_traded_price": {
+            "description": "Last traded price",
+            "type": "string",
+            "example": "30109.53"
+          },
+          "mark_iv": {
+            "description": "Mark implied volatility, for options, to 5 decimal places",
+            "type": "string",
+            "example": "0.2"
+          },
+          "mark_price": {
+            "description": "[Mark price](https://docs.paradex.trade/risk-system/mark-price-calculation)",
+            "type": "string",
+            "example": "29799.70877478"
+          },
+          "open_interest": {
+            "description": "Open interest in base currency",
+            "type": "string",
+            "example": "6100048.3"
+          },
+          "open_interest_long": {
+            "description": "Long-side open interest in base currency, always half of open_interest. Perpetual futures only, on the live summary only.",
+            "type": "string",
+            "example": "3050024.15"
+          },
+          "open_interest_short": {
+            "description": "Short-side open interest in base currency, always half of open_interest. Perpetual futures only, on the live summary only.",
+            "type": "string",
+            "example": "3050024.15"
+          },
+          "price_change_rate_24h": {
+            "description": "Price change rate in the last 24 hours, to 4 decimal places",
+            "type": "string",
+            "example": "0.05"
+          },
+          "risk_free_rate": {
+            "description": "Risk-free discounting rate used for option pricing. Left out on dated options: see underlyings.",
+            "type": "string",
+            "example": "0.05"
+          },
+          "rolling_details": {
+            "description": "Rolling futures details — only populated for rolling futures markets",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.RollingDetailsResp"
+              }
+            ]
+          },
+          "settlement_twap_estimate": {
+            "description": "Running average of the underlying over the settlement window, on the live summary only while inside that window",
+            "type": "string",
+            "example": "76423.56"
+          },
+          "symbol": {
+            "description": "Market symbol",
+            "type": "string",
+            "example": "BTC-USD-PERP"
+          },
+          "total_volume": {
+            "description": "Lifetime total traded volume in USD",
+            "type": "string",
+            "example": "141341.0424"
+          },
+          "underlying_price": {
+            "description": "Underlying asset price (spot price). Left out on dated options: see underlyings.",
+            "type": "string",
+            "example": "29876.3"
+          },
+          "volume_24h": {
+            "description": "24 hour volume in USD",
+            "type": "string",
+            "example": "47041.0424"
+          }
+        }
+      },
+      "responses.MarketSummaryV2Response": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/responses.MarketSummaryV2Resp"
+            }
+          },
+          "underlyings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/responses.UnderlyingSummaryResp"
+            }
+          }
+        }
+      },
+      "responses.MarketV2Resp": {
+        "type": "object",
+        "properties": {
+          "asset_kind": {
+            "description": "Type of asset",
+            "enum": [
+              "PERP",
+              "PERP_OPTION",
+              "OPTION",
+              "SPOT",
+              "FUTURE"
+            ],
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.AssetKind"
+              }
+            ],
+            "example": "OPTION"
+          },
+          "base_currency": {
+            "description": "Base currency of the market",
+            "type": "string",
+            "example": "BTC"
+          },
+          "expiry_at": {
+            "description": "Market expiry time in milliseconds, omitted for markets that do not expire",
+            "type": "integer",
+            "example": 1795766400000
+          },
+          "open_at": {
+            "description": "Market open time in milliseconds",
+            "type": "integer",
+            "example": 0
+          },
+          "option_type": {
+            "description": "Type of option",
+            "type": "string",
+            "enum": [
+              "PUT",
+              "CALL"
+            ],
+            "example": "CALL"
+          },
+          "overrides": {
+            "description": "Spec fields where this market differs from its config, keyed by /v1/markets field name: a null value means the market leaves that field out. Omitted when it differs in none",
+            "type": "object"
+          },
+          "quote_currency": {
+            "description": "Quote currency of the market",
+            "type": "string",
+            "example": "USD"
+          },
+          "strike_price": {
+            "description": "Strike price for option market",
+            "type": "string",
+            "example": "90000"
+          },
+          "symbol": {
+            "description": "Market symbol",
+            "type": "string",
+            "example": "BTC-USD-28NOV26-90000-C"
+          },
+          "tags": {
+            "description": "Market tags",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "MEME",
+              "DEFI"
+            ]
+          },
+          "trading_mode": {
+            "description": "Order-entry mode. STANDARD accepts on-book orders; RFQ_ONLY rejects them and accepts only block-trade legs from RFQ settlement.",
+            "enum": [
+              "STANDARD",
+              "RFQ_ONLY"
+            ],
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/responses.TradingMode"
+              }
+            ],
+            "example": "STANDARD"
+          }
+        }
+      },
+      "responses.MarketsV2Response": {
+        "type": "object",
+        "properties": {
+          "configs": {
+            "description": "Spec each asset kind and base currency's markets share, once per pair: the /v1/markets fields other than a row's own, encoded as there, plus asset_kind and base_currency. Only PERP and PERP_OPTION configs have max_funding_rate_change, interest_rate, clamp_rate, funding_period_hours and funding_multiplier",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/responses.MarketV2Resp"
+            }
+          }
+        }
+      },
       "responses.Nft": {
         "type": "object",
         "properties": {
@@ -16545,6 +17095,51 @@
           },
           "username": {
             "type": "string"
+          }
+        }
+      },
+      "responses.UnderlyingSummaryResp": {
+        "type": "object",
+        "properties": {
+          "base_asset": {
+            "description": "Base asset of the dated options",
+            "type": "string",
+            "example": "BTC"
+          },
+          "call_volume_24h": {
+            "description": "24 hour volume of the base's dated calls, in USD",
+            "type": "string",
+            "example": "30000.0424"
+          },
+          "future_funding_rate": {
+            "description": "Smoothed funding rate of the base's perpetual future",
+            "type": "string",
+            "example": "0.0001"
+          },
+          "open_interest": {
+            "description": "Open interest of the base's dated options, in base currency",
+            "type": "string",
+            "example": "6100048.3"
+          },
+          "put_volume_24h": {
+            "description": "24 hour volume of the base's dated puts, in USD",
+            "type": "string",
+            "example": "17041"
+          },
+          "risk_free_rate": {
+            "description": "Risk-free discounting rate used for option pricing",
+            "type": "string",
+            "example": "0.05"
+          },
+          "underlying_price": {
+            "description": "Underlying asset price (spot price)",
+            "type": "string",
+            "example": "29876.3"
+          },
+          "volume_24h": {
+            "description": "24 hour volume of the base's dated options, in USD",
+            "type": "string",
+            "example": "47041.0424"
           }
         }
       },

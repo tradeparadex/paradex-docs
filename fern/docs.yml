@@ -408,6 +408,9 @@ navigation:
                 - page: ANT-USD-PERP
                   slug: ant-usd-perp
                   path: ./pages/instruments-guide/futures/tradfi/ant-usd-perp.mdx
+                - page: BB-USD-PERP
+                  slug: bb-usd-perp
+                  path: ./pages/instruments-guide/futures/tradfi/bb-usd-perp.mdx
                 - page: BZ-USD-PERP
                   slug: bz-usd-perp
                   path: ./pages/instruments-guide/futures/tradfi/bz-usd-perp.mdx
@@ -468,6 +471,9 @@ navigation:
                 - page: NG-USD-PERP
                   slug: ng-usd-perp
                   path: ./pages/instruments-guide/futures/tradfi/ng-usd-perp.mdx
+                - page: NKE-USD-PERP
+                  slug: nke-usd-perp
+                  path: ./pages/instruments-guide/futures/tradfi/nke-usd-perp.mdx
                 - page: NVDA-USD-PERP
                   slug: nvda-usd-perp
                   path: ./pages/instruments-guide/futures/tradfi/nvda-usd-perp.mdx

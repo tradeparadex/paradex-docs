@@ -834,13 +834,13 @@ navigation:
             path: ./pages/developer-portal/session-keys/sdk-examples.mdx
       - section: Builder Codes
         contents:
-          - link: Builder Codes guide
+          - link: Builder Codes Overview
             href: /builders/overview
-          - link: Builder approvals
+          - link: Builder Approvals
             href: /builders/approvals
-          - link: Attaching a builder to orders
+          - link: Attaching a Builder to Orders
             href: /builders/orders
-          - link: Stats and leaderboard
+          - link: Stats and Leaderboard
             href: /builders/stats-and-leaderboard
       - section: Production API Reference
         contents:

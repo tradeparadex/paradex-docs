@@ -589,6 +589,9 @@ navigation:
             - page: NKE Options
               slug: nke-options
               path: ./pages/instruments-guide/dated-options/nke-usd.mdx
+            - page: GOOGL Options
+              slug: googl-options
+              path: ./pages/instruments-guide/dated-options/googl-usd.mdx
             - page: US500 Options
               slug: us500-options
               path: ./pages/instruments-guide/dated-options/us500-usd.mdx

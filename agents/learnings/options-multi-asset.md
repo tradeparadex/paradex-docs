@@ -131,6 +131,11 @@ When adding a new options underlying, update the instrument config page, sidebar
 - Values: 0.01 USD tick, 1 GOOGL increment, 20 USD min order, 1,000 max order, 10,000 position limit, 150 open orders, 50% bands. Cross margin 30/20/15% (MMR 15/10/7.5%), min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%, SCAN ±19/14.25/9.5/4.75%, vol +64% / -35.2%, tails 14.39/28.79/19/9.5/2.38/1.06/0.59/0.38%. SCAN matches the live endpoint.
 - The SQL's `max_tenor_days` is 30 for this batch and 200 for BB/NKE; the docs do not state it. `strike_steps = '{}'`, so no strike tabs. Perp page already existed.
 
+## PLTR specifics (eighteenth single-stock dated option)
+
+- PLTR (`pltr-usd.mdx`, added 2026-12-17) copies `sndk-usd.mdx` (NVDA source set: Stork, Block Scholes, Binance, Hyperliquid, OKX, Lighter; 6.7 open / 5.7 closing). Values come from `prod_options_all.sql`. Sources are an **assumption** (no PLTR perp mapping SQL): Pyth lists PLTR in Hermes, but PLTR is not in the known open hours Pyth list in tradfi-oracle-sources, so it is left out. Binance, Bybit, OKX, Hyperliquid (`xyz:PLTR`) and Lighter list it on 2026-12-17. Example prices are SNDK's shifted to about $186 (PLTR traded around $186.3). Confirm with the team.
+- Values: 0.01 USD tick, 1 PLTR increment, 20 USD min order, 2,500 max order, 25,000 position limit, 150 open orders, 50% bands. Cross margin 55/40/27.5% (MMR 27.5/20/13.75%), min-delta 0.5% / 0.25%, `MIN_VOL_SHOCK_UP` 90%, SCAN ±38/28.5/19/9.5%, vol +96% / -52.8%, tails 28.79/57.58/38/19/4.75/2.11/1.19/0.76%. Matches the live endpoint. `strike_steps = '{}'`, so no strike tabs.
+
 ## Gotchas
 
 - Portfolio Margin SCAN scenarios (spot shocks, vol shocks, tail weights) are sourced from the live endpoint `https://api.prod.paradex.trade/v1/system/portfolio-margin-config`. Each asset has its own spot-shock ladder and tail weights (e.g. BTC/US500 ±14/10.5/7/3.5%, ETH ±16/12/8/4%, SOL ±24/18/12/6%, HYPE/META ±28/21/14/7%); do not assume two assets match. Regenerate every tab from the JSON when updating. As of 2026-10-07 the endpoint returns BTC, CL, ETH, HYPE, META, MSTR, MU, NEAR, SOL, SPCX, US100, US500, XAU and ZEC.

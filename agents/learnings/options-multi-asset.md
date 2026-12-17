@@ -125,6 +125,12 @@ When adding a new options underlying, update the instrument config page, sidebar
 - NKE: 0.01 USD tick, 1 NKE increment, 10,000 max order, 100,000 position limit. Cross margin 35/25/17.5% (MMR 17.5/12.5/8.75%), SCAN ±25/18.75/12.5/6.25%, tails 18.94/37.88/25/12.5/3.12/1.39/0.78/0.5%.
 - Both: 20 USD min order, 150 open orders, 50% bands, min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%, vol +64% / -35.2%. Neither was on the live margin endpoint at writing, so the SCAN tabs come from the SQL; re-check after launch. `strike_steps = '{}'`, so no strike tabs. Both perp pages were added in PR #1574.
 
+## GOOGL specifics (seventeenth single-stock dated option)
+
+- GOOGL (`googl-usd.mdx`, added 2026-12-17) copies `msft-usd.mdx` (full generic source set including Pyth: 9.7 open / 5.7 closing). Values come from `prod_options_all.sql`. Sources are an **assumption**: no GOOGL perp mapping SQL was given. Pyth (`GOOGL` in Hermes), Binance, Bybit, OKX, Hyperliquid (`xyz:GOOGL`) and Lighter all list it on 2026-12-17; Stork's page URL returns 200 for any symbol, so it proves nothing. Confirm with the team. The worked example prices are MSFT's shifted to about $270 (GOOGL traded around $269.4).
+- Values: 0.01 USD tick, 1 GOOGL increment, 20 USD min order, 1,000 max order, 10,000 position limit, 150 open orders, 50% bands. Cross margin 30/20/15% (MMR 15/10/7.5%), min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%, SCAN ±19/14.25/9.5/4.75%, vol +64% / -35.2%, tails 14.39/28.79/19/9.5/2.38/1.06/0.59/0.38%. SCAN matches the live endpoint.
+- The SQL's `max_tenor_days` is 30 for this batch and 200 for BB/NKE; the docs do not state it. `strike_steps = '{}'`, so no strike tabs. Perp page already existed.
+
 ## Gotchas
 
 - Portfolio Margin SCAN scenarios (spot shocks, vol shocks, tail weights) are sourced from the live endpoint `https://api.prod.paradex.trade/v1/system/portfolio-margin-config`. Each asset has its own spot-shock ladder and tail weights (e.g. BTC/US500 ±14/10.5/7/3.5%, ETH ±16/12/8/4%, SOL ±24/18/12/6%, HYPE/META ±28/21/14/7%); do not assume two assets match. Regenerate every tab from the JSON when updating. As of 2026-10-07 the endpoint returns BTC, CL, ETH, HYPE, META, MSTR, MU, NEAR, SOL, SPCX, US100, US500, XAU and ZEC.
@@ -136,4 +142,4 @@ When adding a new options underlying, update the instrument config page, sidebar
 
 ## Last updated
 
-2026-12-16
+2026-12-17

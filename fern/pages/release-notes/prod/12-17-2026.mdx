@@ -1,0 +1,17 @@
+## v1.176.5
+
+<ChangelogTags tags={["UI", "API"]} />
+
+#### UI
+
+* Fixed `TP/SL` prices resetting while being typed in a strategy leg's details on mobile.
+* Clicking `MID` now fills the latest mid price when the market is moving fast.
+* `Option Monitor` uses less data, and expired options can no longer be loaded into the `RFQ` builder from its feed.
+* The `XP` page loads faster and uses far less data while open.
+
+#### API
+
+* Market summaries over WebSocket now update every 5 seconds for unauthenticated sessions.
+* Updating the IP allowlist of a subkey that was just revoked returns `404` instead of `500`.
+* An RFQ id the venue could not have issued is now refused with a `400`.
+

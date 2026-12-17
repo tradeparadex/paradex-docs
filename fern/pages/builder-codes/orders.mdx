@@ -43,12 +43,12 @@ TWAP and other algo orders cannot carry a builder: a request that includes the b
 An order naming a builder is accepted only if all of the following hold:
 
 - `builder` is a valid Paradex account that has completed onboarding, and is not the account placing the order.
-- `builder_fee_rate` is at or below the [cap for the market's kind](/api/builder-codes/overview#fee-rates-and-caps).
-- The account the order is placed for holds a live [approval](/api/builder-codes/approvals) of the builder, and `builder_fee_rate` is at or below its ceiling. When the order uses `on_behalf_of_account`, that account must hold the approval.
+- `builder_fee_rate` is at or below the [cap for the market's kind](/builders/overview#fee-rates-and-caps).
+- The account the order is placed for holds a live [approval](/builders/approvals) of the builder, and `builder_fee_rate` is at or below its ceiling. When the order uses `on_behalf_of_account`, that account must hold the approval.
 - An order placed through a session names the builder that session's grant approves. A session cannot name any other builder, even one the account has approved on its own.
 - The order is signed as a `BuilderOrder` (see below).
 
-The approval is checked when the order is placed. A resting order keeps the rate it was accepted with until it fills or is canceled, including when it is [canceled because the approval ended or its ceiling was lowered](/api/builder-codes/approvals#what-cancels-resting-orders).
+The approval is checked when the order is placed. A resting order keeps the rate it was accepted with until it fills or is canceled, including when it is [canceled because the approval ended or its ceiling was lowered](/builders/approvals#what-cancels-resting-orders).
 
 ### Modifying an order
 
@@ -93,7 +93,7 @@ Because the primary type differs, an `Order` signature is never valid for an ord
 
 ## SDK examples
 
-The [Python SDK](https://tradeparadex.github.io/paradex-py/) (`paradex-py`) and the TypeScript SDK (`@paradex/sdk`) support builders from `paradex-py` 0.11.0 and `@paradex/sdk` 0.11.0. Use `@paradex/sdk` 0.12.1 or later to [withdraw builder fees](/api/builder-codes/overview#withdrawing-builder-fees). Both sign the order as `BuilderOrder` when a builder is set. Set both builder fields or neither.
+The [Python SDK](https://tradeparadex.github.io/paradex-py/) (`paradex-py`) and the TypeScript SDK (`@paradex/sdk`) support builders from `paradex-py` 0.11.0 and `@paradex/sdk` 0.11.0. Use `@paradex/sdk` 0.12.1 or later to [withdraw builder fees](/builders/overview#withdrawing-builder-fees). Both sign the order as `BuilderOrder` when a builder is set. Set both builder fields or neither.
 
 <CodeBlocks>
 ```python Python
@@ -144,10 +144,10 @@ Orders and fills that name a builder include the builder fields. They are omitte
 
 An execute naming a builder is accepted only if all of the following hold:
 
-- The account holds a live [approval](/api/builder-codes/approvals) of the builder, and `builder_fee_rate` is at or below its ceiling.
+- The account holds a live [approval](/builders/approvals) of the builder, and `builder_fee_rate` is at or below its ceiling.
 - `builder` is a Paradex account that has completed onboarding, and is not the executing account.
 - An execute sent through a session names the builder that session's grant approves.
-- `builder_fee_rate` is at or below the [cap](/api/builder-codes/overview#fee-rates-and-caps) of every leg's market kind.
+- `builder_fee_rate` is at or below the [cap](/builders/overview#fee-rates-and-caps) of every leg's market kind.
 
 The first three are checked when the execute is sent, with the codes in [Errors](#errors). The cap is checked when the execute is processed: an execute over a leg's cap is refused, and the result on the private `rfq` WebSocket channel says why. See [RFQ Trading](/trading/rfq) for the rest of the RFQ flow.
 
@@ -186,7 +186,7 @@ const session =
 await app.enableRfq();
 ```
 
-`app.openSession()` without `scopes` grants `trade` only. `app.enableRfq()` needs the owner's Sign-In with Ethereum login, the same as [listing and revoking approvals](/api/builder-codes/approvals#listing-and-revoking-from-a-builders-app): with a browser wallet such as MetaMask it throws `OWNER_LOGIN_NEEDS_PARADEX_APP`, so send the user to the Paradex app to enable RFQ instead. A session cannot enable RFQ.
+`app.openSession()` without `scopes` grants `trade` only. `app.enableRfq()` needs the owner's Sign-In with Ethereum login, the same as [listing and revoking approvals](/builders/approvals#listing-and-revoking-from-a-builders-app): with a browser wallet such as MetaMask it throws `OWNER_LOGIN_NEEDS_PARADEX_APP`, so send the user to the Paradex app to enable RFQ instead. A session cannot enable RFQ.
 
 <Note>
 Coming: sessions whose grants set limits will be able to use RFQs, with those limits applied to RFQ executions, starting with covered sells. Until then, such sessions are refused.

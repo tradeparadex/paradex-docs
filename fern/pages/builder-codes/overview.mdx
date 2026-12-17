@@ -11,18 +11,22 @@ A builder is an ordinary Paradex account that has completed onboarding. Its acco
 
 Builder Codes work in three steps:
 
-1. **The user approves the builder.** The account owner signs an approval that names the builder, the highest fee rate it may charge (the **ceiling**) and an expiry. See [Builder approvals](/api/builder-codes/approvals).
-2. **The builder attaches itself to the user's trades.** Each order names the `builder` and a `builder_fee_rate` at or below the ceiling, and is signed with the builder fields included. See [Attaching a builder to orders](/api/builder-codes/orders).
+1. **The user approves the builder.** The account owner signs an approval that names the builder, the highest fee rate it may charge (the **ceiling**) and an expiry. See [Builder approvals](/builders/approvals).
+2. **The builder attaches itself to the user's trades.** Each order names the `builder` and a `builder_fee_rate` at or below the ceiling, and is signed with the builder fields included. See [Attaching a builder to orders](/builders/orders).
 3. **Every fill pays the builder.** When an order fills, the builder fee is debited from the user and credited to the builder in USDC, in the same settlement as the trade.
 
 A builder can charge its fee in two ways:
 
-- **Order book orders**, placed with `POST /v1/orders` or the WebSocket. See [Order fields](/api/builder-codes/orders#order-fields).
-- **RFQ executions**, sent with `POST /v1/rfqs/{rfq_id}/execute`. The taker pays the fee on every leg. See [Builder fees on RFQ executions](/api/builder-codes/orders#builder-fees-on-rfq-executions).
+- **Order book orders**, placed with `POST /v1/orders` or the WebSocket. See [Order fields](/builders/orders#order-fields).
+- **RFQ executions**, sent with `POST /v1/rfqs/{rfq_id}/execute`. The taker pays the fee on every leg. See [Builder fees on RFQ executions](/builders/orders#builder-fees-on-rfq-executions).
 
 The builder fields are optional on every request. A request without them charges no builder fee, even when the account has approved the builder, so send both fields on every order and execute that should pay one.
 
-Builders can follow their earnings with the public [stats and leaderboard](/api/builder-codes/stats-and-leaderboard) endpoints.
+Builders can follow their earnings with the public [stats and leaderboard](/builders/stats-and-leaderboard) endpoints.
+
+<Note>
+Builders sign in and sign orders like any other API user. See [Authentication](/api/general-information/authentication), [Session Keys](/api/session-keys) and the [REST API reference](/api/prod).
+</Note>
 
 ## How a builder gets paid
 
@@ -73,7 +77,7 @@ If Paradex lowers a market kind's cap below the rate of an order that is already
 | Fills (REST and the `fills` WebSocket channel) | `builder`, `builder_fee_rate`, `builder_fee` (USDC) |
 | Public trades | None. Builder fields are visible only to the account that placed the order. |
 
-All three fields are omitted when the order names no builder, and `builder_fee` is also omitted when the fee rounds to zero. See [Order and fill responses](/api/builder-codes/orders#order-and-fill-responses).
+All three fields are omitted when the order names no builder, and `builder_fee` is also omitted when the fee rounds to zero. See [Order and fill responses](/builders/orders#order-and-fill-responses).
 
 ## Deposits
 
@@ -130,4 +134,4 @@ await client.waitForTransaction(hash);
 | Approval expires | New orders naming the builder are refused. Resting orders naming the builder are canceled shortly after. |
 | Builder fees are switched off on Paradex | New orders naming a builder are accepted, then canceled with `BUILDER_FEES_DISABLED`. Resting orders stay and fill without a builder fee. |
 
-See [What cancels resting orders](/api/builder-codes/approvals#what-cancels-resting-orders).
+See [What cancels resting orders](/builders/approvals#what-cancels-resting-orders).

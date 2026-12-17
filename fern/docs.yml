@@ -34,6 +34,9 @@ tabs:
   ecosystem:
     display-name: Ecosystem
     slug: ecosystem
+  builders:
+    display-name: Builders
+    slug: builders
   api:
     display-name: REST API
     slug: api
@@ -80,6 +83,8 @@ navigation:
           - page: Official Links
             slug: official-links
             path: ./pages/introduction/official-links.mdx
+          - link: Builder Codes
+            href: /builders/overview
           - section: Architecture Overview
             path: ./pages/introduction/architecture-overview/overview.mdx
             contents:
@@ -740,6 +745,36 @@ navigation:
           - link: Stork
             href: https://stork.network/
 
+  - tab: builders
+    layout:
+      - section: Builder Codes
+        slug: ""
+        contents:
+          - page: Overview
+            slug: overview
+            path: ./pages/builder-codes/overview.mdx
+          - page: Builder Approvals
+            slug: approvals
+            path: ./pages/builder-codes/approvals.mdx
+          - page: Attaching a Builder to Orders
+            slug: orders
+            path: ./pages/builder-codes/orders.mdx
+          - page: Stats and Leaderboard
+            slug: stats-and-leaderboard
+            path: ./pages/builder-codes/stats-and-leaderboard.mdx
+      - section: Related API Docs
+        contents:
+          - link: Authentication
+            href: /api/general-information/authentication
+          - link: Session Keys
+            href: /api/session-keys
+          - link: Create a Session
+            href: /api/session-keys/create-a-session
+          - link: REST API Reference
+            href: /api/prod
+          - link: Python SDK
+            href: https://tradeparadex.github.io/paradex-py/
+
   - tab: api
     layout:
       - section: General Information
@@ -798,20 +833,15 @@ navigation:
             slug: sdk-examples
             path: ./pages/developer-portal/session-keys/sdk-examples.mdx
       - section: Builder Codes
-        slug: builder-codes
         contents:
-          - page: Overview
-            slug: overview
-            path: ./pages/builder-codes/overview.mdx
-          - page: Builder Approvals
-            slug: approvals
-            path: ./pages/builder-codes/approvals.mdx
-          - page: Attaching a Builder to Orders
-            slug: orders
-            path: ./pages/builder-codes/orders.mdx
-          - page: Stats and Leaderboard
-            slug: stats-and-leaderboard
-            path: ./pages/builder-codes/stats-and-leaderboard.mdx
+          - link: Builder Codes guide
+            href: /builders/overview
+          - link: Builder approvals
+            href: /builders/approvals
+          - link: Attaching a builder to orders
+            href: /builders/orders
+          - link: Stats and leaderboard
+            href: /builders/stats-and-leaderboard
       - section: Production API Reference
         contents:
           - api: REST Endpoints
@@ -1025,6 +1055,12 @@ redirects:
   # Redirect root to Home tab landing
   - source: "/"
     destination: "/home"
+
+  # Builder Codes moved from the REST API tab to the Builders tab
+  - source: "/api/builder-codes"
+    destination: "/builders/overview"
+  - source: "/api/builder-codes/:slug*"
+    destination: "/builders/:slug*"
 
   # Redirects from old /overview/ prefix to new /docs/ tab
   - source: "/overview/getting-started/:slug*"

@@ -600,6 +600,9 @@ navigation:
             - page: PLTR Options
               slug: pltr-options
               path: ./pages/instruments-guide/dated-options/pltr-usd.mdx
+            - page: DELL Options
+              slug: dell-options
+              path: ./pages/instruments-guide/dated-options/dell-usd.mdx
             - page: US500 Options
               slug: us500-options
               path: ./pages/instruments-guide/dated-options/us500-usd.mdx

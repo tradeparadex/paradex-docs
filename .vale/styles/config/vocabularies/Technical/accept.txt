@@ -73,3 +73,5 @@ untriggered
 allowlist
 CIDRs
 onboarded
+gzip
+ETag

@@ -4,7 +4,7 @@
     "description": "The following describe Paradex API.\n\n## Server errors\n\nAny endpoint can answer a 5xx that its reference does not list. An endpoint\nlists a server error only when it returns one for a reason of its own, and\nthen says what to do about it.\n\n- Branch on the HTTP status, not on the body. A 5xx body is usually the JSON\n  error object, but one from the infrastructure in front of the API may not\n  be JSON at all.\n- `503` with `SERVICE_UNAVAILABLE` means the request could not be served in\n  time or a service it needs is unavailable, and is worth retrying later.\n  Other 5xx are unexpected failures.\n- Retry a read that answers 5xx with backoff.\n- A write that answers 5xx, or times out, may or may not have been applied.\n  Read the result back before retrying it: an order sent with a `client_id`\n  can be looked up with `GET /orders/by_client_id/{client_id}`.\n",
     "title": "Paradex REST API",
     "contact": {},
-    "version": "1.161.1"
+    "version": "1.162.1"
   },
   "paths": {
     "/account": {
@@ -2856,6 +2856,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Marks the token as used by a person in a UI. Any other value is refused: for a read-only token, use POST /account/tokens",
+            "name": "token_usage",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "interactive"
+              ]
+            }
           }
         ],
         "responses": {
@@ -4892,6 +4903,7 @@
     },
     "/orderbook/{market}/impact-price": {
       "get": {
+        "description": "Returns the average price an order of `size` would fill at against the\ncurrent order book: a `BUY` takes the asks, a `SELL` takes the bids. If that\nside holds less than `size`, the price covers only what it holds.\n\nAnswers `400` with `NO_LIQUIDITY` when that side of the book is empty.\n",
         "tags": [
           "Markets"
         ],
@@ -4908,12 +4920,25 @@
             }
           },
           {
-            "description": "Size",
+            "description": "Order size, a positive decimal",
             "name": "size",
             "in": "query",
             "required": true,
             "schema": {
-              "type": "integer"
+              "type": "string"
+            }
+          },
+          {
+            "description": "Order side",
+            "name": "side",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BUY",
+                "SELL"
+              ]
             }
           }
         ],
@@ -7459,6 +7484,17 @@
             "in": "header",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "description": "Marks the token as used by a person in a UI. Any other value is refused: for a read-only token, use POST /account/tokens",
+            "name": "token_usage",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "interactive"
+              ]
             }
           }
         ],
@@ -13136,6 +13172,7 @@
           "SESSION_REVOKED",
           "SESSION_EXPIRED",
           "LAYERSWAP_ROUTE_UNAVAILABLE",
+          "NO_LIQUIDITY",
           "GZIP_REQUIRED"
         ],
         "x-enum-comments": {
@@ -13302,6 +13339,7 @@
           "ErrorCodeString_SessionRevoked",
           "ErrorCodeString_SessionExpired",
           "ErrorCodeString_LayerswapRouteUnavailable",
+          "ErrorCodeString_NoLiquidity",
           "ErrorCodeString_GzipRequired"
         ]
       },
@@ -14021,6 +14059,11 @@
             "type": "string",
             "example": "BTC"
           },
+          "base_currency_name": {
+            "description": "Set on CREATED only, when the base currency has a display name: it is not a market column, so no UPDATED event carries it",
+            "type": "string",
+            "example": "Bitcoin"
+          },
           "clamp_rate": {
             "type": "number",
             "example": 0.05
@@ -14173,6 +14216,12 @@
             "description": "Base currency of the market",
             "type": "string",
             "example": "ETH"
+          },
+          "base_currency_name": {
+            "description": "Display name of the base currency, shared by every market of the base; null when it has none",
+            "type": "string",
+            "example": "Ethereum",
+            "nullable": true
           },
           "clamp_rate": {
             "description": "Clamp rate",

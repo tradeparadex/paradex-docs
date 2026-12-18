@@ -1,0 +1,322 @@
+---
+title: Migrating to the v2 Markets Endpoints
+subtitle: How every request to GET /v1/markets and GET /v1/markets/summary maps to the v2 endpoints, and how to read v2 responses back into the v1 fields.
+---
+
+The v2 markets endpoints serve the same data as `/v1/markets` and `/v1/markets/summary` in much smaller responses. The fields that the markets of an asset kind and base asset share are sent once for the group instead of once per market, and every response is compressed with gzip. With thousands of dated options listed, a full v2 market list is a small fraction of the v1 one.
+
+This page maps each v1 request, filter by filter, to its v2 equivalent and lists every difference in the responses.
+
+## Endpoint mapping
+
+| v1 request | v2 endpoint | Main changes |
+|---|---|---|
+| [`GET /v1/markets`](/api/prod/markets/get-markets) | [`GET /v2/markets`](/api/prod/markets-v-2/get-markets-v-2) | Shared fields sent once per asset kind and base asset in `configs`. `market` becomes `symbol`, which takes up to 100 symbols |
+| [`GET /v1/markets/summary`](/api/prod/markets/get-markets-summary) without `start` and `end` | [`GET /v2/markets/summary`](/api/prod/markets-v-2/get-markets-summary-v-2) | No `market=ALL`: name asset kinds (and base assets for dated options) or symbols. Figures that all dated options of a base asset share are sent once, in `underlyings` |
+| None | [`GET /v2/markets/summary/underlyings`](/api/prod/markets-v-2/get-markets-summary-underlyings-v-2) | Per base asset figures of its dated options, on their own |
+| `GET /v1/markets/summary` with `start` and `end` | [`GET /v2/markets/summary/history`](/api/prod/markets-v-2/get-markets-summary-history) | Adds `resolution`. Use `resolution=raw` to get every stored summary, as v1 does |
+
+<Tip>
+For live summaries, subscribe to the [`markets_summary` WebSocket channel](/ws/web-socket-channels/markets-summary-market-symbol/markets-summary-market-symbol) instead of polling either version.
+</Tip>
+
+## Rules for every v2 markets endpoint
+
+### gzip is required
+
+Every v2 markets endpoint answers with a gzip compressed body only. Send `Accept-Encoding: gzip`: without it, or with a value that refuses gzip such as `identity` or `gzip;q=0`, the API answers `406 Not Acceptable` with the error `GZIP_REQUIRED`.
+
+| Client | What to do |
+|---|---|
+| `curl` | Add `--compressed` |
+| Python `requests`, `httpx`, `aiohttp` | Nothing: they send the header and decompress the body |
+| Python `urllib` | Send the header and decompress with `gzip.decompress` |
+| Browser and Node.js `fetch` | Nothing |
+| Go `net/http` | Nothing with the default transport. With `DisableCompression`, or with your own `Accept-Encoding` header, send `Accept-Encoding: gzip` and decompress the body yourself |
+| Java `java.net.http.HttpClient` | Send the header and read the body through `GZIPInputStream` |
+| .NET `HttpClient` | Set `AutomaticDecompression = DecompressionMethods.GZip` on the handler |
+| OkHttp | Nothing |
+
+### Rate limits
+
+The v2 endpoints share the public [rate limits](/api/general-information/rate-limits/api) of the v1 endpoints. A `GET /v2/markets` request without filters draws on the same per client budget as a `GET /v1/markets` request without filters: moving to v2 does not add a second budget. Past it the API answers `429 Too Many Requests` with a `Retry-After` header.
+
+### Caching with ETag
+
+A `GET /v2/markets` response without `asset_kind`, `base_asset` or `symbol` carries an `ETag`, as the unfiltered `GET /v1/markets` response does. Send it back in `If-None-Match`: while the list is unchanged the API answers `304 Not Modified` with no body, and a `304` does not draw on the budget. Filtered responses carry no `ETag`.
+
+### Filters
+
+- `asset_kind`, `base_asset` and `symbol` are comma separated lists. Blank entries are dropped and spaces around entries are ignored.
+- `asset_kind` takes `PERP`, `PERP_OPTION`, `OPTION`, `SPOT` and `FUTURE`. Any other value is a `400` with the error `INVALID_REQUEST_PARAMETER`, in v1 and in v2.
+- A market is listed only if it matches every filter sent: one of the asset kinds, one of the base assets and one of the symbols.
+- `symbol` takes at most 100 symbols. More is a `400`.
+- A base asset or symbol that matches no market is not an error: v2 answers `200` with empty lists. In v1 an unknown `market` is an error (see the tables below).
+- `market` is not accepted by any v2 markets endpoint: sending it is a `400`.
+
+## Markets list: `/v1/markets` to `/v2/markets`
+
+### Requests
+
+| v1 request | v2 request | Notes |
+|---|---|---|
+| `/v1/markets` | `/v2/markets` | Every market. Both carry an `ETag` and draw on the same budget |
+| `/v1/markets?market=BTC-USD-PERP` | `/v2/markets?symbol=BTC-USD-PERP` | An unknown symbol is a `404 MARKET_NOT_FOUND` in v1, and an empty `200` in v2 |
+| One `/v1/markets?market=` request per market | `/v2/markets?symbol=BTC-USD-PERP,ETH-USD-PERP` | Up to 100 symbols of any asset kind in one request |
+| `/v1/markets?asset_kind=PERP,SPOT` | `/v2/markets?asset_kind=PERP,SPOT` | Same filter |
+| `/v1/markets?base_asset=BTC,ETH` | `/v2/markets?base_asset=BTC,ETH` | Same filter |
+| `/v1/markets?asset_kind=OPTION&base_asset=BTC` | `/v2/markets?asset_kind=OPTION&base_asset=BTC` | A market must match both |
+| `/v1/markets?market=BTC-USD-PERP&asset_kind=PERP` is a `400` | `/v2/markets?symbol=BTC-USD-PERP&asset_kind=PERP` | v2 accepts the combination: a symbol is listed only if it also matches `asset_kind` and `base_asset` |
+
+### Responses
+
+A v1 response lists every market with all its fields. A v2 response has two lists:
+
+- `configs`: one entry per asset kind and base asset among the markets listed, keyed by `asset_kind` and `base_currency`. A config holds every `/v1/markets` field other than the market's own fields, encoded as v1 encodes them.
+- `results`: one row per market with its own fields (`symbol`, `asset_kind`, `base_currency`, `quote_currency`, `option_type`, `strike_price`, `expiry_at`, `open_at`, `tags`, `trading_mode`), plus `overrides` when the market differs from its config. `overrides` maps a field name to the market's value, and a `null` value means the market leaves that field out.
+
+An example, shortened to a few config fields, with an override added for illustration:
+
+```json
+{
+  "configs": [
+    {
+      "asset_kind": "OPTION",
+      "base_currency": "ETH",
+      "base_currency_name": "Ethereum",
+      "max_order_size": "1000",
+      "min_notional": "20",
+      "order_size_increment": "0.1",
+      "price_tick_size": "0.1"
+    }
+  ],
+  "results": [
+    {
+      "symbol": "ETH-USD-19DEC26-1100-C",
+      "asset_kind": "OPTION",
+      "base_currency": "ETH",
+      "quote_currency": "USD",
+      "option_type": "CALL",
+      "strike_price": "1100",
+      "expiry_at": 1797667200000,
+      "open_at": 1797434107267,
+      "tags": [],
+      "trading_mode": "STANDARD",
+      "overrides": { "max_order_size": "500" }
+    }
+  ]
+}
+```
+
+To rebuild the v1 object of a market:
+
+1. Index `configs` by `asset_kind` and `base_currency`.
+2. For each row, start from a copy of its config.
+3. Add the row's own fields, except `overrides`.
+4. Apply `overrides`: a value replaces the config's, and `null` removes the field.
+
+The result has the fields and values of the v1 object, with two differences:
+
+| Field | v1 | v2 |
+|---|---|---|
+| `expiry_at` | `0` on markets that do not expire | Left out on markets that do not expire: read a missing `expiry_at` as `0` |
+| `max_funding_rate_change`, `interest_rate`, `clamp_rate`, `funding_period_hours`, `funding_multiplier` | On every market | Only on `PERP` and `PERP_OPTION` markets, the ones that accrue funding. `max_funding_rate` stays on every market |
+
+Both versions list markets in symbol order.
+
+<Tabs>
+  <Tab title="Python">
+
+```python
+import requests
+
+API = "https://api.prod.paradex.trade"
+
+
+def rebuild_markets(body):
+    """Each market of a /v2/markets body with its /v1/markets fields."""
+    configs = {(c["asset_kind"], c["base_currency"]): c for c in body["configs"]}
+    markets = []
+    for row in body["results"]:
+        market = dict(configs.get((row["asset_kind"], row["base_currency"]), {}))
+        market.update((name, value) for name, value in row.items() if name != "overrides")
+        for name, value in (row.get("overrides") or {}).items():
+            if value is None:
+                market.pop(name, None)
+            else:
+                market[name] = value
+        markets.append(market)
+    return markets
+
+
+# requests sends Accept-Encoding: gzip and decompresses the body.
+response = requests.get(f"{API}/v2/markets", params={"asset_kind": "PERP"}, timeout=10)
+response.raise_for_status()
+markets = rebuild_markets(response.json())
+```
+
+  </Tab>
+  <Tab title="TypeScript">
+
+```typescript
+const API = "https://api.prod.paradex.trade";
+
+type Fields = Record<string, unknown>;
+type MarketsV2Body = { configs: Fields[]; results: Fields[] };
+
+/** Each market of a /v2/markets body with its /v1/markets fields. */
+function rebuildMarkets(body: MarketsV2Body): Fields[] {
+  const key = (f: Fields) => `${f.asset_kind}/${f.base_currency}`;
+  const configs = new Map(body.configs.map((c) => [key(c), c]));
+  return body.results.map((row) => {
+    const { overrides, ...own } = row as Fields & { overrides?: Fields };
+    const market: Fields = { ...configs.get(key(own)), ...own };
+    for (const [name, value] of Object.entries(overrides ?? {})) {
+      if (value === null) delete market[name];
+      else market[name] = value;
+    }
+    return market;
+  });
+}
+
+// fetch sends Accept-Encoding: gzip and decompresses the body.
+const response = await fetch(`${API}/v2/markets?asset_kind=PERP`);
+if (!response.ok) throw new Error(`markets: ${response.status}`);
+const markets = rebuildMarkets(await response.json());
+```
+
+  </Tab>
+</Tabs>
+
+<Note>
+The Python SDK does this for you: `paradex-py` 0.12.0 and later has `fetch_markets_v2`, and `expand_markets_v2` in `paradex_py.api.markets_v2` rebuilds its response.
+</Note>
+
+## Current summaries: `/v1/markets/summary` to `/v2/markets/summary`
+
+`GET /v2/markets/summary` needs `symbol`, or `asset_kind` without `symbol`, and `base_asset` too when `asset_kind` includes `OPTION` and there is no `symbol`. `base_asset` applies to every asset kind listed. There is no request for every summary at once: ask for the markets you use.
+
+To list the base assets that have dated options, read `base_asset` from [`GET /v2/markets/summary/underlyings`](/api/prod/markets-v-2/get-markets-summary-underlyings-v-2), or `base_currency` from the configs of `GET /v2/markets?asset_kind=OPTION`.
+
+### Requests
+
+| v1 request | v2 request | Notes |
+|---|---|---|
+| `?market=ALL` | Several requests: `?asset_kind=PERP,PERP_OPTION,SPOT,FUTURE` for every market except dated options, `?asset_kind=OPTION&base_asset=BTC,ETH` for the dated options of the base assets you name, `?symbol=USDC` for the settlement currency | v2 has no single request for every summary |
+| `?market=ALL&asset_kind=PERP` | `?asset_kind=PERP` | Any set of asset kinds without `OPTION` needs no `base_asset` |
+| `?market=ALL&asset_kind=OPTION` | `?asset_kind=OPTION&base_asset=BTC,ETH` | `base_asset` is required with `OPTION` |
+| `?market=ALL&asset_kind=PERP,OPTION` | `?asset_kind=PERP&...` and `?asset_kind=OPTION&base_asset=BTC,ETH` | One request `?asset_kind=PERP,OPTION&base_asset=BTC,ETH` also works, but its `base_asset` then filters the perpetuals too |
+| `?market=ALL&base_asset=BTC` | `?asset_kind=PERP,PERP_OPTION,OPTION,SPOT,FUTURE&base_asset=BTC` | `asset_kind` is required without `symbol` |
+| `?market=ALL&asset_kind=OPTION&base_asset=BTC` | `?asset_kind=OPTION&base_asset=BTC` | Same filter |
+| `?market=BTC-USD-PERP` | `?symbol=BTC-USD-PERP` | An unknown symbol is a `400` (`does not exist`) in v1, and an empty `200` in v2 |
+| `?market=USDC` | `?symbol=USDC` | The settlement currency's summary |
+| One `?market=` request per market | `?symbol=BTC-USD-PERP,ETH-USD-19DEC26-1100-C,USDC` | Up to 100 symbols of any asset kind, dated options included, without `base_asset` |
+| `?market=BTC-USD-PERP&asset_kind=PERP` is a `400` | `?symbol=BTC-USD-PERP&asset_kind=PERP` | v2 accepts the combination: a symbol is listed only if it also matches the filters |
+| `?market=ALL&start=...&end=...` (v1 ignores `start` and `end` with `ALL`) | Any request above, without `start` and `end` | `/v2/markets/summary` refuses `start` and `end` with a `400` |
+| `?market=BTC-USD-PERP&start=...` with only one of `start` and `end` (v1 answers the current summary) | `?symbol=BTC-USD-PERP` | Same |
+| `?market=BTC-USD-PERP&start=...&end=...` | `/v2/markets/summary/history` | See [Summary history](#summary-history) |
+
+### Responses
+
+A v2 summary response is `{"underlyings": [...], "results": [...]}`. Each row in `results` is the v1 summary of the market, with these differences:
+
+| Field | v1 | v2 |
+|---|---|---|
+| `delta` (deprecated) | On every row | Never sent: read `greeks.delta` |
+| `underlying_price`, `future_funding_rate`, `risk_free_rate` | On every row | Left out on dated options (`OPTION`): read them from the `underlyings` entry whose `base_asset` is the market's base asset. Unchanged on other markets |
+| `funding_rate` | On every row, empty on dated options | Left out on dated options. Unchanged on other markets |
+
+`underlyings` has one entry for each base asset whose dated options are in `results`, and is empty otherwise. Each entry holds `base_asset`, the three fields above (`future_funding_rate` is left out when empty), and the totals of that base asset's dated options: `volume_24h`, `call_volume_24h` and `put_volume_24h` in USD, and `open_interest` in the base currency. v1 has no equivalent for the totals: they replace summing the rows.
+
+A summary row has no `base_currency`. Take it from the market list (`base_currency` of the market in `GET /v2/markets`).
+
+<Tabs>
+  <Tab title="Python">
+
+```python
+DATED_OPTION_FIELDS = ("underlying_price", "future_funding_rate", "risk_free_rate")
+
+
+def rebuild_summaries(body, markets_by_symbol):
+    """Each row of a /v2/markets/summary body with the fields its v1 row has.
+
+    markets_by_symbol maps a symbol to its market, as rebuild_markets returns it.
+    """
+    underlyings = {u["base_asset"]: u for u in body["underlyings"]}
+    rows = []
+    for row in body["results"]:
+        row = dict(row)
+        market = markets_by_symbol.get(row["symbol"])
+        if market is not None and market["asset_kind"] == "OPTION":
+            underlying = underlyings.get(market["base_currency"], {})
+            for name in DATED_OPTION_FIELDS:
+                if name in underlying:
+                    row[name] = underlying[name]
+        rows.append(row)
+    return rows
+```
+
+  </Tab>
+  <Tab title="TypeScript">
+
+```typescript
+type Fields = Record<string, unknown>;
+type SummaryV2Body = { underlyings: Fields[]; results: Fields[] };
+
+const DATED_OPTION_FIELDS = ["underlying_price", "future_funding_rate", "risk_free_rate"];
+
+/** Each row of a /v2/markets/summary body with the fields its v1 row has. */
+function rebuildSummaries(body: SummaryV2Body, marketsBySymbol: Map<string, Fields>): Fields[] {
+  const underlyings = new Map(body.underlyings.map((u) => [u.base_asset as string, u]));
+  return body.results.map((row) => {
+    const market = marketsBySymbol.get(row.symbol as string);
+    if (market?.asset_kind !== "OPTION") return { ...row };
+    const underlying = underlyings.get(market.base_currency as string) ?? {};
+    const rebuilt: Fields = { ...row };
+    for (const name of DATED_OPTION_FIELDS) {
+      if (name in underlying) rebuilt[name] = underlying[name];
+    }
+    return rebuilt;
+  });
+}
+```
+
+  </Tab>
+</Tabs>
+
+### Underlying figures alone
+
+`GET /v2/markets/summary/underlyings` returns the `underlyings` entries on their own: one per base asset with dated options, optionally filtered with `base_asset` (a comma separated list).
+
+## Summary history
+
+`GET /v1/markets/summary` with a single market, `start` and `end` lists that market's stored summaries. Its v2 equivalent is `GET /v2/markets/summary/history`.
+
+### Requests
+
+| v1 request | v2 request | Notes |
+|---|---|---|
+| `/v1/markets/summary?market=BTC-USD-PERP&start=S&end=E` | `/v2/markets/summary/history?symbol=BTC-USD-PERP&start=S&end=E&resolution=raw` | Same entries |
+| `/v1/markets/summary?market=USDC&start=S&end=E` | `/v2/markets/summary/history?symbol=USDC&start=S&end=E&resolution=raw` | The settlement currency |
+| None | `/v2/markets/summary/history?symbol=BTC-USD-PERP&start=S&end=E&resolution=1h` | The last summary of each hour |
+
+### Behavior
+
+- `symbol`, `start` and `end` are required. `start` and `end` are milliseconds since the Unix epoch, both included. Entries are listed oldest first.
+- `resolution` takes `raw`, `1m`, `5m`, `15m`, `1h`, `4h`, `8h` or `1d`, and defaults to `1m`. Pass `resolution=raw` to get what v1 returns: every stored summary, one every 5 seconds.
+- Any other resolution lists the last summary of each interval of that length. Intervals start on multiples of their length since the Unix epoch, so in UTC a `1d` interval runs from midnight to midnight. An interval with no summary has no entry.
+- One request spans at most 5000 intervals, counted from the interval holding `start` to the interval holding `end`. Past that the API answers `400` and the message says so. With `raw` that is about 6 hours and 56 minutes, with `1m` about 3 days and 11 hours, with `1h` about 208 days. Read a longer period with a coarser resolution, or as several requests over consecutive windows.
+- Each entry has the fields of a v1 history entry, so no rebuilding is needed.
+- A symbol that is not listed is a `400`.
+- `symbol` takes one market: there is no `ALL`.
+
+## Checklist
+
+- Send `Accept-Encoding: gzip` on every v2 markets request.
+- Replace `market=` with `symbol=`, and batch up to 100 symbols per request.
+- Expect an empty `200` for a symbol or base asset that matches nothing, where v1 answered `404` (markets) or `400` (summaries).
+- Rebuild markets from `configs`, the row and `overrides`. Read a missing `expiry_at` as `0`, and funding fields only on `PERP` and `PERP_OPTION`.
+- Keep the `ETag` revalidation on unfiltered `GET /v2/markets`.
+- Replace summary requests with `market=ALL` by requests by asset kind, with base assets for dated options, or by symbol.
+- Read `greeks.delta` instead of `delta`, and the underlying price, future funding rate and risk free rate of dated options from `underlyings`.
+- Move history reads to `GET /v2/markets/summary/history` with `resolution=raw`, in windows of at most 5000 intervals.

@@ -1,0 +1,13 @@
+## v1.176.6
+
+<ChangelogTags tags={["UI", "API"]} />
+
+#### UI
+
+* `Wrapped` streak dates no longer overlap or get cut off on short streaks.
+
+#### API
+
+* Orders with a client ID that is not valid text are now refused instead of being dropped.
+* Fixed WebSocket cancels by `client_id` being rejected when sent right after the order create.
+

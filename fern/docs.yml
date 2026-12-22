@@ -603,6 +603,9 @@ navigation:
             - page: DELL Options
               slug: dell-options
               path: ./pages/instruments-guide/dated-options/dell-usd.mdx
+            - page: MRVL Options
+              slug: mrvl-options
+              path: ./pages/instruments-guide/dated-options/mrvl-usd.mdx
             - page: US500 Options
               slug: us500-options
               path: ./pages/instruments-guide/dated-options/us500-usd.mdx

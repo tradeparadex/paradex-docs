@@ -1,0 +1,12 @@
+## v1.177.1
+
+<ChangelogTags tags={["API"]} />
+
+#### API
+
+* Market summary updates:
+  * History can now be read for expired markets.
+  * History can now be read at resolutions from 5 seconds to 1 day.
+  * History requests now accept a range of at most 1 day between start and end.
+  * Filtered market and summary requests that list more than 2,000 markets now count toward the bulk rate limit.
+* Fixed WebSocket cancels by `client_id` reporting the order as missing when the lookup failed internally.

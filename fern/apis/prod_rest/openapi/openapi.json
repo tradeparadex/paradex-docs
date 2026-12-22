@@ -4,7 +4,7 @@
     "description": "The following describe Paradex API.\n\n## Server errors\n\nAny endpoint can answer a 5xx that its reference does not list. An endpoint\nlists a server error only when it returns one for a reason of its own, and\nthen says what to do about it.\n\n- Branch on the HTTP status, not on the body. A 5xx body is usually the JSON\n  error object, but one from the infrastructure in front of the API may not\n  be JSON at all.\n- `503` with `SERVICE_UNAVAILABLE` means the request could not be served in\n  time or a service it needs is unavailable, and is worth retrying later.\n  Other 5xx are unexpected failures.\n- Retry a read that answers 5xx with backoff.\n- A write that answers 5xx, or times out, may or may not have been applied.\n  Read the result back before retrying it: an order sent with a `client_id`\n  can be looked up with `GET /orders/by_client_id/{client_id}`.\n",
     "title": "Paradex REST API",
     "contact": {},
-    "version": "1.162.3"
+    "version": "1.164.1"
   },
   "paths": {
     "/account": {
@@ -4324,7 +4324,7 @@
     },
     "/markets": {
       "get": {
-        "description": "Get markets static data component\n\nMarkets are listed by symbol. Filter the list with `asset_kind` and\n`base_asset`, each a comma-separated list. Send the `ETag` of an unfiltered\nresponse back in `If-None-Match` to get `304 Not Modified` while the list is\nunchanged.\n\nUnfiltered requests for every market draw on a per-client budget, except\nthose answered `304 Not Modified`. Past it the API answers\n`429 Too Many Requests` with a `Retry-After` header, so filter the list down\nto the markets you use.\n",
+        "description": "Get markets static data component\n\nMarkets are listed by symbol. Filter the list with `asset_kind` and\n`base_asset`, each a comma-separated list. Send the `ETag` of an unfiltered\nresponse back in `If-None-Match` to get `304 Not Modified` while the list is\nunchanged.\n\nUnfiltered requests for every market draw on a per-client budget, except\nthose answered `304 Not Modified`, and so do filtered requests that list more\nthan 2,000 markets. Past it the API answers `429 Too Many Requests` with a\n`Retry-After` header, so filter the list down to the markets you use.\n",
         "tags": [
           "Markets"
         ],
@@ -4592,7 +4592,7 @@
     },
     "/markets/summary": {
       "get": {
-        "description": "Get markets dynamic data component\n\nWith `market=ALL`, filter the list with `asset_kind` and `base_asset`, each a\ncomma-separated list.\n\nUnfiltered requests for every market's summary draw on a per-client budget.\nPast it the API answers `429 Too Many Requests` with a `Retry-After` header,\nso filter the list down to the markets you use.\n",
+        "description": "Get markets dynamic data component\n\nWith `market=ALL`, filter the list with `asset_kind` and `base_asset`, each a\ncomma-separated list.\n\nWith one market, `start` and `end` together return its past summaries, one\nevery 5 seconds, both bounds included. `end` can be at most 1 day (86400000 ms)\nafter `start`: past that the API answers `400 Bad Request` and the message\nsays so. Read a longer period as several requests of 1 day or less.\n\nUnfiltered requests for every market's summary draw on a per-client budget,\nand so do filtered ones that list more than 2,000 markets. Past it the API\nanswers `429 Too Many Requests` with a `Retry-After` header, so filter the\nlist down to the markets you use.\n",
         "tags": [
           "Markets"
         ],
@@ -4618,7 +4618,7 @@
             }
           },
           {
-            "description": "End Time (unix time millisecond)",
+            "description": "End Time (unix time millisecond, at most 1 day after start)",
             "name": "end",
             "in": "query",
             "schema": {
@@ -4830,6 +4830,63 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/options/analytics": {
+      "get": {
+        "description": "Analytics of each base asset with listed dated options, one row per base.\n\n`atm_iv_30d` is the base's 30-day at-the-money implied volatility: the ATM\ntotal variance of its volatility surface, interpolated linearly between the\ntwo expiries around 30 days. The history is one value per UTC hour, the last of\nthe hour, over the last 365 days. A base whose market has closing hours has no\nvalue for them, and `atm_iv_30d_hour` is the hour of its newest value.\n\n- `atm_iv_30d_rank`: where `atm_iv_30d` sits between `atm_iv_30d_low_1y` and\n  `atm_iv_30d_high_1y`, as a percentage:\n  `(atm_iv_30d - low) / (high - low)`.\n- `atm_iv_30d_percentile`: the percentage of the earlier hourly values below\n  `atm_iv_30d`.\n\nBoth are computed over whatever history the base has, up to a year:\n`history_days` is the number of days it covers, so a low figure marks a rank\nread against a short sample. A base with no value in the last five days is\nleft out.\n",
+        "tags": [
+          "Markets"
+        ],
+        "summary": "List option analytics by base asset",
+        "operationId": "get-options-analytics",
+        "parameters": [
+          {
+            "description": "Comma-separated base assets to list - example: BTC,ETH",
+            "name": "base_asset",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/responses.APIResults"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/responses.OptionAnalyticsResp"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
             "content": {
               "application/json": {
                 "schema": {
@@ -7540,7 +7597,7 @@
     },
     "/v2/markets": {
       "get": {
-        "description": "Each market's own fields, with the spec the markets of each asset kind and base currency listed share, once per pair in configs, keyed by asset_kind and base_currency as the rows are. A config has the /v1/markets fields less the row's. A market's overrides hold the spec fields where it differs from its config in the same response: a null override means the market leaves that field out.",
+        "description": "Each market's own fields, with the spec the markets of each asset kind and base currency listed share, once per pair in configs, keyed by asset_kind and base_currency as the rows are. A config has the /v1/markets fields less the row's. A market's overrides hold the spec fields where it differs from its config in the same response: a null override means the market leaves that field out. A request without filters, or one whose filters list more than 2,000 markets, draws on the per-client budget of /v1/markets, unless it is answered 304.",
         "tags": [
           "MarketsV2"
         ],
@@ -7635,7 +7692,7 @@
     },
     "/v2/markets/summary": {
       "get": {
-        "description": "The summaries of the markets of the given symbols, asset kinds and base assets; symbol also takes the settlement currency. For dated options, the figures every option of a base asset shares are sent once, in underlyings, rather than on each row.",
+        "description": "The summaries of the markets of the given symbols, asset kinds and base assets; symbol also takes the settlement currency. For dated options, the figures every option of a base asset shares are sent once, in underlyings, rather than on each row. A request listing more than 2,000 markets draws on the per-client budget of /v1/markets/summary.",
         "tags": [
           "MarketsV2"
         ],
@@ -7674,6 +7731,131 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/responses.MarketSummaryV2Response"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "GZIP_REQUIRED: the response is sent gzip-encoded only, and Accept-Encoding does not accept gzip",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for every market",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.prod.paradex.trade",
+            "x-fern-server-name": "v2"
+          }
+        ]
+      }
+    },
+    "/v2/markets/summary/history": {
+      "get": {
+        "description": "Lists one market's past summaries between `start` and `end`, unix\nmilliseconds, both included, oldest first. Each entry has the fields of a\n`/v1/markets/summary` entry. `symbol` also takes the settlement currency,\nand a market past its expiry.\n\n`resolution` picks the entries:\n\n- `raw`: every stored summary, one every 5 seconds.\n- `1m`, `5m`, `15m`, `1h`, `4h`, `8h` or `1d` (default `1m`): the last\n  summary of each interval of that length. Intervals start on multiples of\n  their length since the Unix epoch, so in UTC a `1d` interval runs from\n  midnight to midnight. An interval with no summary has no entry. The first\n  and last intervals are cut at `start` and `end`: their entry is the last\n  summary inside the range, which may not be the interval's last.\n\nA request spans at most 5000 intervals, counted from the one holding\n`start` to the one holding `end` (5 seconds each for `raw`). Past that the\nAPI answers `400 Bad Request` and the message says so. Read a longer period\nwith a coarser resolution, or as several requests: end each request 1 ms\nbefore an interval start and start the next at that interval start, so no\ninterval is listed twice.\n",
+        "tags": [
+          "MarketsV2"
+        ],
+        "summary": "List a market's past summaries",
+        "operationId": "get-markets-summary-history",
+        "parameters": [
+          {
+            "example": 1765933200000,
+            "description": "End time, unix milliseconds, included",
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "example": "1m",
+            "description": "raw lists every stored summary, one every 5 seconds; any other value lists the last summary of each interval of that length",
+            "name": "resolution",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "raw",
+                "1m",
+                "5m",
+                "15m",
+                "1h",
+                "4h",
+                "8h",
+                "1d"
+              ],
+              "default": "1m"
+            }
+          },
+          {
+            "example": 1765929600000,
+            "description": "Start time, unix milliseconds, included",
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "example": "BTC-USD-PERP",
+            "description": "Market whose past summaries are listed; also takes the settlement currency",
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/responses.APIResults"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/responses.MarketSummaryRestResp"
+                          }
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -14968,6 +15150,51 @@
           "OnboardingStatusBlocked",
           "OnboardingStatusUnknown"
         ]
+      },
+      "responses.OptionAnalyticsResp": {
+        "type": "object",
+        "properties": {
+          "atm_iv_30d": {
+            "description": "30-day at-the-money implied volatility, as a decimal",
+            "type": "string",
+            "example": "0.5512"
+          },
+          "atm_iv_30d_high_1y": {
+            "description": "Highest hourly 30-day ATM implied volatility in the history",
+            "type": "string",
+            "example": "0.8121"
+          },
+          "atm_iv_30d_hour": {
+            "description": "Start of the UTC hour atm_iv_30d was read in, in milliseconds. Hours a market is closed have no value, so this lags over a weekend",
+            "type": "integer",
+            "example": 1765980000000
+          },
+          "atm_iv_30d_low_1y": {
+            "description": "Lowest hourly 30-day ATM implied volatility in the history",
+            "type": "string",
+            "example": "0.3344"
+          },
+          "atm_iv_30d_percentile": {
+            "description": "Share of the earlier hourly values in the history below atm_iv_30d, 0 to 100. Null without an earlier value",
+            "type": "string",
+            "example": "61.3"
+          },
+          "atm_iv_30d_rank": {
+            "description": "Where atm_iv_30d sits between atm_iv_30d_low_1y and atm_iv_30d_high_1y, 0 to 100. Null while the two are equal",
+            "type": "string",
+            "example": "42.5"
+          },
+          "base_asset": {
+            "description": "Base asset of the dated options",
+            "type": "string",
+            "example": "BTC"
+          },
+          "history_days": {
+            "description": "Days of the last 365 with a value: how much history the figures rest on",
+            "type": "integer",
+            "example": 365
+          }
+        }
       },
       "responses.OptionCrossMarginParams": {
         "type": "object",

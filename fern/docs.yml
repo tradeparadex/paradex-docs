@@ -606,6 +606,9 @@ navigation:
             - page: MRVL Options
               slug: mrvl-options
               path: ./pages/instruments-guide/dated-options/mrvl-usd.mdx
+            - page: CRWD Options
+              slug: crwd-options
+              path: ./pages/instruments-guide/dated-options/crwd-usd.mdx
             - page: US500 Options
               slug: us500-options
               path: ./pages/instruments-guide/dated-options/us500-usd.mdx

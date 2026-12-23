@@ -1,7 +1,7 @@
 asyncapi: 2.6.0
 info:
     title: WebSocket channels
-    version: 1.10.0
+    version: 1.10.1
     description: |
         Channels for real-time updates.
 
@@ -2630,9 +2630,11 @@ components:
                                 - SELL
                             type: string
                         state:
+                            description: 'UPDATED when the quote was amended in place: same order_id, new price or quantity'
                             enum:
                                 - PENDING
                                 - OPENED
+                                - UPDATED
                                 - CLOSED
                             type: string
                     required:

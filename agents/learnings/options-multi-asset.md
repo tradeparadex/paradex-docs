@@ -148,7 +148,7 @@ When adding a new options underlying, update the instrument config page, sidebar
 
 ## CRWD specifics (twenty first single-stock dated option)
 
-- CRWD (`crwd-usd.mdx`, added 2026-12-23) copies `lly-usd.mdx` (Stork, Block Scholes, Binance, Hyperliquid, OKX; no Lighter; 6 open / 5 closing). Values come from `prod_options_all.sql`. Sources are an **assumption** (no CRWD perp mapping SQL): Lighter's `orderBooks` API has no CRWD on 2026-12-23, while Pyth lists it but it is not on the known open hours Pyth list, so it is left out. Binance, Bybit, OKX and Hyperliquid (`xyz:CRWD`) list it. Example prices are LLY's shifted to about $251 (CRWD traded around $251.7). Confirm with the team.
+- CRWD (`crwd-usd.mdx`, added 2026-12-23) copies `lly-usd.mdx` (Stork, Block Scholes, Binance, Hyperliquid, OKX; no Lighter; 6 open / 5 closing). Values come from `prod_options_all.sql`. Sources match the live CRWD spot oracle (`production.reporting_dex.oracle`, 2026-12-15 to 2026-12-23): Lighter's `orderBooks` API has no CRWD on 2026-12-23, while Pyth lists it but it is not on the known open hours Pyth list, so it is left out. Binance, Bybit, OKX and Hyperliquid (`xyz:CRWD`) list it. Example prices are LLY's shifted to about $251 (CRWD traded around $251.7).
 - Values: 0.01 USD tick, 1 CRWD increment, 20 USD min order, 2,000 max order, 20,000 position limit, 150 open orders, 50% bands. Cross margin 50/35/25% (MMR 25/17.5/12.5%), min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%, SCAN ±32/24/16/8% (the NEAR ladder), vol +64% / -35.2%, tails 24.24/48.48/32/16/4/1.78/1/0.64%. Matches the live endpoint. `strike_steps = '{}'`, so no strike tabs.
 
 ## Gotchas

@@ -116,4 +116,13 @@ The spot price for Industrial Metals & Energy Commodities tracks the price of th
 | NG    | 1 MMBtu of Henry Hub Natural Gas          | G   | H   | J   | K   | M   | N   | Q   | U   | V   | X   | Z   | F   |
 | BZ    | 1 barrel of Brent Crude Oil               | H   | J   | K   | M   | N   | Q   | U   | V   | X   | Z   | F   | G   |
 
-The roll from the current active future to the next active future occurs between the 5th and 10th business day of the month. The price matches the current active future before the 5th business day, then fully transitions to the next active future by the start of the 10th business day.
+The roll from the current active future to the next active future runs from the end of the 5th business day to the end of the 9th business day of the month. The price follows the current active future through the 5th business day. The weight on the next active future then rises in 20% steps at each daily close (17:30 ET):
+
+| Daily close (17:30 ET) | Current active future | Next active future |
+|------------------------|-----------------------|--------------------|
+| Up to the 5th business day (pre-roll) | 100% | 0% |
+| 5th business day | 80% | 20% |
+| 6th business day | 60% | 40% |
+| 7th business day | 40% | 60% |
+| 8th business day | 20% | 80% |
+| 9th business day | 0% | 100% |

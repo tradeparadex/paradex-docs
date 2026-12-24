@@ -1,7 +1,7 @@
 asyncapi: 2.6.0
 info:
     title: WebSocket channels
-    version: 1.10.1
+    version: 1.10.2
     description: |
         Channels for real-time updates.
 
@@ -112,7 +112,7 @@ channels:
                     $ref: '#/components/schemas/ResponsesFillResult'
                 summary: Private websocket channel to receive details of fills for specific account
                 description: |-
-                    Subscribe to fill messages for a market. Note that `leverage` is carried by the JSON encoding only; the SBE binary encoding of this channel does not carry it.
+                    Subscribe to fill messages for a market. A fill between two accounts of the session, such as a position transfer between a main account and its isolated account, is sent once per leg, maker first: both legs carry the same `id` and differ in `account`, `liquidity` and `side`. Note that `leverage` is carried by the JSON encoding only; the SBE binary encoding of this channel does not carry it.
                     Authenticate the WebSocket session with the `auth` method before subscribing.
         x-fern-display-name: fills.{market_symbol}
     /funding_data.{market_symbol}:
@@ -3046,7 +3046,7 @@ components:
             name: fillresult
             title: FillResult
             summary: Private websocket channel to receive details of fills for specific account
-            description: Subscribe to fill messages for a market. Note that `leverage` is carried by the JSON encoding only; the SBE binary encoding of this channel does not carry it.
+            description: 'Subscribe to fill messages for a market. A fill between two accounts of the session, such as a position transfer between a main account and its isolated account, is sent once per leg, maker first: both legs carry the same `id` and differ in `account`, `liquidity` and `side`. Note that `leverage` is carried by the JSON encoding only; the SBE binary encoding of this channel does not carry it.'
             tags:
                 - name: trading
         ResponsesFundingDataResult:

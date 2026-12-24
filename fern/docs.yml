@@ -609,6 +609,9 @@ navigation:
             - page: CRWD Options
               slug: crwd-options
               path: ./pages/instruments-guide/dated-options/crwd-usd.mdx
+            - page: COIN Options
+              slug: coin-options
+              path: ./pages/instruments-guide/dated-options/coin-usd.mdx
             - page: US500 Options
               slug: us500-options
               path: ./pages/instruments-guide/dated-options/us500-usd.mdx

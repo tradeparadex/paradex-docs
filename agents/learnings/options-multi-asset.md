@@ -169,7 +169,7 @@ When adding a new options underlying, update the instrument config page, sidebar
 
 ## DRAM specifics (twenty fifth single-stock dated option)
 
-- DRAM (`dram-usd.mdx`, added 2026-12-29) copies `mrvl-usd.mdx` (full generic source set including Pyth: 9.7 open / 5.7 closing). Values come from `prod_options_all.sql`. Sources are an **assumption** (no DRAM perp mapping SQL); DRAM is on the known open hours Pyth list in tradfi-oracle-sources, and Pyth, Binance, Bybit, OKX, Hyperliquid (`xyz:DRAM`) and Lighter list it on 2026-12-29. DRAM is an ETF (Roundhill Memory ETF), not a single stock. Example prices are MRVL's shifted to about $40 (DRAM traded around $40.2). Confirm with the team.
+- DRAM (`dram-usd.mdx`, added 2026-12-29) copies `mrvl-usd.mdx` (full generic source set including Pyth: 9.7 open / 5.7 closing). Values come from `prod_options_all.sql`. Sources match the live DRAM spot oracle (`production.reporting_dex.oracle`, 2026-12-19 to 2026-12-29): Pyth and Stork in open hours, Closing and Internal Price in closing hours, and Block Scholes, Binance, Hyperliquid (`xyz:DRAM`), OKX and Lighter in both. DRAM is an ETF (Roundhill Memory ETF), not a single stock. Example prices are MRVL's shifted to about $40 (DRAM traded around $40.2).
 - Values: 0.01 USD tick, 1 DRAM increment, 20 USD min order, 10,000 max order, 100,000 position limit, 150 open orders, 50% bands. Cross margin 60/45/30% (MMR 30/22.5/15%), min-delta 0.5% / 0.25%, `MIN_VOL_SHOCK_UP` 90%, SCAN ±41/30.75/20.5/10.25%, vol +96% / -52.8%, tails 31.06/62.12/41/20.5/5.13/2.28/1.28/0.82%. Matches the live endpoint. `strike_steps = '{}'`, so no strike tabs.
 
 ## Gotchas

@@ -1,7 +1,7 @@
 asyncapi: 2.6.0
 info:
     title: WebSocket channels
-    version: 1.10.2
+    version: 1.10.3
     description: |
         Channels for real-time updates.
 
@@ -1469,7 +1469,7 @@ components:
                     example: "0.000000000000000000"
                     type: string
                 market:
-                    description: Name of the market the update is referring to (for fill events)
+                    description: Name of the market the update is referring to (for fill events, empty for a referral fee credited on a fill)
                     example: ETH-USD-PERP
                     type: string
                 realized_funding:

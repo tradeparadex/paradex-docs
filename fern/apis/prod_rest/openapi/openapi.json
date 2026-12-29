@@ -4,7 +4,7 @@
     "description": "The following describe Paradex API.\n\n## Server errors\n\nAny endpoint can answer a 5xx that its reference does not list. An endpoint\nlists a server error only when it returns one for a reason of its own, and\nthen says what to do about it.\n\n- Branch on the HTTP status, not on the body. A 5xx body is usually the JSON\n  error object, but one from the infrastructure in front of the API may not\n  be JSON at all.\n- `503` with `SERVICE_UNAVAILABLE` means the request could not be served in\n  time or a service it needs is unavailable, and is worth retrying later.\n  Other 5xx are unexpected failures.\n- Retry a read that answers 5xx with backoff.\n- A write that answers 5xx, or times out, may or may not have been applied.\n  Read the result back before retrying it: an order sent with a `client_id`\n  can be looked up with `GET /orders/by_client_id/{client_id}`.\n",
     "title": "Paradex REST API",
     "contact": {},
-    "version": "1.165.1"
+    "version": "1.165.4"
   },
   "paths": {
     "/account": {
@@ -693,7 +693,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Replace the IP CIDR allowlist for a subkey. Empty array clears the allowlist (unrestricted). Only callable with the main account; subkeys cannot widen their own allowlist.",
+        "description": "Replace the IP CIDR allowlist for a subkey. allowed_cidrs is required; an empty array clears the allowlist (unrestricted). Only callable with the main account; subkeys cannot widen their own allowlist.",
         "tags": [
           "Subkey"
         ],
@@ -2396,7 +2396,7 @@
             "BearerToken": []
           }
         ],
-        "description": "Replace the IP CIDR allowlist for an auth token. Empty array clears the allowlist (unrestricted). Only callable from the main account session; subkey sessions cannot modify token allowlists.",
+        "description": "Replace the IP CIDR allowlist for an auth token. allowed_cidrs is required; an empty array clears the allowlist (unrestricted). Only callable from the main account session; subkey sessions cannot modify token allowlists.",
         "tags": [
           "Token"
         ],
@@ -8913,7 +8913,7 @@
     },
     "/vaults": {
       "get": {
-        "description": "Get list of available vaults.\n",
+        "description": "Get list of available vaults.\n\nClosed vaults and vaults without deposits are included. Set `funded=true` to\nleave out closed vaults and vaults known to have no TVL.\n",
         "tags": [
           "Vaults"
         ],
@@ -8926,6 +8926,15 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "description": "Leave out closed vaults and vaults known to have no TVL. Ignored when address is set",
+            "name": "funded",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -9499,7 +9508,7 @@
     },
     "/vaults/summary": {
       "get": {
-        "description": "Get vaults summary metrics for all vaults or for the single vault specified by address.\n",
+        "description": "Get vaults summary metrics for all vaults or for the single vault specified by address.\n\nSet `funded=true` to leave out closed vaults and vaults known to\nhave no TVL.\n",
         "tags": [
           "Vaults"
         ],
@@ -9512,6 +9521,15 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "description": "Leave out closed vaults and vaults known to have no TVL. Ignored when address is set",
+            "name": "funded",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -11231,10 +11249,6 @@
           "size_currency_display": {
             "type": "string"
           },
-          "tap_share_rate": {
-            "type": "string",
-            "example": "0.2"
-          },
           "trading_value_display": {
             "type": "string"
           },
@@ -11254,6 +11268,9 @@
       },
       "requests.UpdateAllowedCIDRs": {
         "type": "object",
+        "required": [
+          "allowed_cidrs"
+        ],
         "properties": {
           "allowed_cidrs": {
             "description": "Full replacement list. Empty = unrestricted.",
@@ -11870,13 +11887,6 @@
           "size_currency_display": {
             "type": "string",
             "example": "BASE"
-          },
-          "tap_share_rate": {
-            "$ref": "#/components/schemas/responses.ShareRateResp"
-          },
-          "tap_status": {
-            "description": "TAP affiliate status: \"NONE\", \"ACTIVE\", or \"INACTIVE\"",
-            "type": "string"
           },
           "twitter": {
             "$ref": "#/components/schemas/responses.TwitterProfile"

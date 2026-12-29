@@ -618,6 +618,9 @@ navigation:
             - page: HOOD Options
               slug: hood-options
               path: ./pages/instruments-guide/dated-options/hood-usd.mdx
+            - page: DRAM Options
+              slug: dram-options
+              path: ./pages/instruments-guide/dated-options/dram-usd.mdx
             - page: US500 Options
               slug: us500-options
               path: ./pages/instruments-guide/dated-options/us500-usd.mdx

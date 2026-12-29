@@ -290,6 +290,9 @@ navigation:
                 - page: AAVE-USD-PERP
                   slug: aave-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/aave-usd-perp.mdx
+                - page: ADA-USD-PERP
+                  slug: ada-usd-perp
+                  path: ./pages/instruments-guide/futures/tier-2/ada-usd-perp.mdx
                 - page: AERO-USD-PERP
                   slug: aero-usd-perp
                   path: ./pages/instruments-guide/futures/tier-2/aero-usd-perp.mdx

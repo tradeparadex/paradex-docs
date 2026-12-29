@@ -162,6 +162,11 @@ When adding a new options underlying, update the instrument config page, sidebar
 - Values: 0.01 USD tick, 1 MRNA increment, 20 USD min order, 2,500 max order, 25,000 position limit, 150 open orders, 50% bands. MRNA has the **highest** cross margin of any underlying: IMR 95/70/47.5% (MMR 47.5/35/23.75%). Min-delta 0.5% / 0.25%, `MIN_VOL_SHOCK_UP` 90%, vol +96% / -52.8%.
 - MRNA's SCAN ladder is unlike the others: spot shocks ±66/49.5/33/16.5%, and the two downside tails have weights 50% (-66%) and **100%** (-33%) instead of a fraction; upside tails 66/33/8.25/3.67/2.06/1.32%. Matches the live endpoint. `strike_steps = '{}'`, so no strike tabs.
 
+## HOOD specifics (twenty fourth single-stock dated option)
+
+- HOOD (`hood-usd.mdx`, added 2026-12-29) copies `mrna-usd.mdx` (Stork, Block Scholes, Binance, Hyperliquid, OKX, Lighter; no Pyth; 6.7 open / 5.7 closing). Values come from `prod_options_all.sql`. Sources are an **assumption** (no HOOD perp mapping SQL). Pyth lists HOOD but it is not on the known open hours Pyth list. Binance, Bybit, OKX, Hyperliquid (`xyz:HOOD`) and Lighter list it on 2026-12-29. Example prices are MRNA's shifted to about $74 (HOOD traded around $74). Confirm with the team.
+- Values: 0.01 USD tick, 1 HOOD increment, 20 USD min order, 5,000 max order, 50,000 position limit, 150 open orders, 50% bands. Cross margin 50/35/25% (MMR 25/17.5/12.5%), min-delta 0.3% / 0.15%, `MIN_VOL_SHOCK_UP` 60%, SCAN identical to AMD (±35/26.25/17.5/8.75%, vol +64% / -35.2%, tails 26.52/53.03/35/17.5/4.38/1.94/1.09/0.7%). Matches the live endpoint. `strike_steps = '{}'`, so no strike tabs.
+
 ## Gotchas
 
 - Portfolio Margin SCAN scenarios (spot shocks, vol shocks, tail weights) are sourced from the live endpoint `https://api.prod.paradex.trade/v1/system/portfolio-margin-config`. Each asset has its own spot-shock ladder and tail weights (e.g. BTC/US500 ±14/10.5/7/3.5%, ETH ±16/12/8/4%, SOL ±24/18/12/6%, HYPE/META ±28/21/14/7%); do not assume two assets match. Regenerate every tab from the JSON when updating. As of 2026-10-07 the endpoint returns BTC, CL, ETH, HYPE, META, MSTR, MU, NEAR, SOL, SPCX, US100, US500, XAU and ZEC.

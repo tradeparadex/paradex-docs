@@ -1,0 +1,29 @@
+## v1.178.1
+
+<ChangelogTags tags={["UI", "API"]} />
+
+#### UI
+
+* The order book no longer goes blank for a moment when you change its `price step`.
+* Switching markets now shows the new order book, chart and recent trades sooner.
+* Charts show their first candles sooner when you open a perp market.
+* The `VTFs` page shows its list sooner on a first visit, most noticeably on slow connections.
+* The app downloads much less data on the first visit after an update.
+* The `VTFs` list now downloads less code to draw its charts.
+* The `VTFs` page now downloads less code before it shows the list.
+* The app downloads less code before pages open.
+* Option summaries are no longer requested twice on busy devices.
+* Order book depth bars on desktop now update instantly, using less of your computer's processor.
+* The phone order book and the trades list use less processing power on slow devices.
+* The trade page no longer jumps around while it loads, most visibly on spot markets.
+* Shared option contract links now preview with a card for that option's underlying asset.
+
+#### API
+
+* The API no longer returns TAP Affiliate Program data, as the program has ended.
+* Fill history requests for a time range now load faster on active accounts.
+* Fixed order book snapshot and interactive feeds re-sending unchanged empty books on every tick.
+* The vault list endpoints can return only active vaults that hold funds, using the new `funded` filter.
+* Trade history requests for older time ranges now load faster.
+* New sub-accounts now get their main account's volume fee tier within minutes.
+* Completed automatic withdrawals no longer briefly show as pending or available again.

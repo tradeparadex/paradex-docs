@@ -41,7 +41,7 @@ $$
 where:
 - **DTE Floor** = 1
 - **Vega Power** = 0.30 (30%) if DTE < 30, or 0.13 (13%) if DTE ≥ 30
-- **Min Vol Shock Up** — floor applied to the upside vol shock: 40% for BTC/ETH/US500/US100/XAU, 60% for HYPE/NEAR/SOL/STRK/META/SPCX/NVDA/ANT/LLY/TSLA/AAPL/MSFT/AMD/AMZN/BB/NKE/GOOGL/CRWD/HOOD, 90% for ZEC/CL/MU/MSTR/NET/SNDK/PLTR/DELL/MRVL/COIN/MRNA
+- **Min Vol Shock Up** — floor applied to the upside vol shock: 40% for BTC/ETH/US500/US100/XAU, 60% for HYPE/NEAR/SOL/STRK/META/SPCX/NVDA/ANT/LLY/TSLA/AAPL/MSFT/AMD/AMZN/BB/NKE/GOOGL/CRWD/HOOD, 90% for ZEC/CL/MU/MSTR/NET/SNDK/PLTR/DELL/MRVL/COIN/MRNA/DRAM
 
 DTE Floor and Vega Power are common across all assets; Min Vol Shock Up differs per asset as shown above.
 
@@ -1100,6 +1100,36 @@ Spot shocks, vol shocks, and tail weights differ per asset. The 24-scenario stru
 | 24 | +500% | +64% | 0.7% |
 
   </Tab>
+  <Tab title="DRAM">
+
+| Scenario | Spot shock | Vol shock | Weight |
+|:--------:|:----------:|:---------:|:------:|
+| 1 | +41% | +96% | 100% |
+| 2 | +30.75% | +96% | 100% |
+| 3 | +30.75% | -52.8% | 100% |
+| 4 | +20.5% | +96% | 100% |
+| 5 | +20.5% | -52.8% | 100% |
+| 6 | +10.25% | +96% | 100% |
+| 7 | +10.25% | -52.8% | 100% |
+| 8 | 0% | +96% | 100% |
+| 9 | 0% | -52.8% | 100% |
+| 10 | -10.25% | +96% | 100% |
+| 11 | -10.25% | -52.8% | 100% |
+| 12 | -20.5% | +96% | 100% |
+| 13 | -20.5% | -52.8% | 100% |
+| 14 | -30.75% | +96% | 100% |
+| 15 | -30.75% | -52.8% | 100% |
+| 16 | -41% | +96% | 100% |
+| 17 | -66% | +96% | 31.06% |
+| 18 | -33% | +96% | 62.12% |
+| 19 | +50% | +96% | 41% |
+| 20 | +100% | +96% | 20.5% |
+| 21 | +200% | +96% | 5.13% |
+| 22 | +300% | +96% | 2.28% |
+| 23 | +400% | +96% | 1.28% |
+| 24 | +500% | +96% | 0.82% |
+
+  </Tab>
 </Tabs>
 
 ## Minimum delta requirement
@@ -1151,6 +1181,7 @@ $$
 | PLTR  | 0.5%                   | 0.25%                |
 | DELL  | 0.5%                   | 0.25%                |
 | MRVL  | 0.5%                   | 0.25%                |
+| DRAM  | 0.5%                   | 0.25%                |
 | CRWD  | 0.3%                   | 0.15%                |
 | COIN  | 0.5%                   | 0.25%                |
 | MRNA  | 0.5%                   | 0.25%                |

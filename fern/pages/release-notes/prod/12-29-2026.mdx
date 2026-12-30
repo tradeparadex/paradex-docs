@@ -15,6 +15,9 @@
 * Option summaries are no longer requested twice on busy devices.
 * Order book depth bars on desktop now update instantly, using less of your computer's processor.
 * The trade page no longer jumps around while it loads, most visibly on spot markets.
+* Fixed chart drawings being lost when leaving or reloading the trade page right after drawing.
+* Fixed chart undo moving the chart back to the previous market after switching markets.
+* The options chain on phones scrolls and updates more smoothly.
 * Shared option contract links now preview with a card for that option's underlying asset.
 
 #### API
@@ -25,4 +28,5 @@
 * The vault list endpoints can return only active vaults that hold funds, using the new `funded` filter.
 * Trade history requests for older time ranges now load faster.
 * New sub-accounts now get their main account's volume fee tier within minutes.
+* New sub-accounts now get their main account's staking fee discount when they are created.
 * Completed automatic withdrawals no longer briefly show as pending or available again.

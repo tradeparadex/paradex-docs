@@ -4,7 +4,7 @@
     "description": "The following describe Paradex API.\n\n## Server errors\n\nAny endpoint can answer a 5xx that its reference does not list. An endpoint\nlists a server error only when it returns one for a reason of its own, and\nthen says what to do about it.\n\n- Branch on the HTTP status, not on the body. A 5xx body is usually the JSON\n  error object, but one from the infrastructure in front of the API may not\n  be JSON at all.\n- `503` with `SERVICE_UNAVAILABLE` means the request could not be served in\n  time or a service it needs is unavailable, and is worth retrying later.\n  Other 5xx are unexpected failures.\n- Retry a read that answers 5xx with backoff.\n- A write that answers 5xx, or times out, may or may not have been applied.\n  Read the result back before retrying it: an order sent with a `client_id`\n  can be looked up with `GET /orders/by_client_id/{client_id}`.\n",
     "title": "Paradex REST API",
     "contact": {},
-    "version": "1.165.4"
+    "version": "1.165.5"
   },
   "paths": {
     "/account": {
@@ -4324,7 +4324,7 @@
     },
     "/markets": {
       "get": {
-        "description": "Get markets static data component\n\nMarkets are listed by symbol. Filter the list with `asset_kind` and\n`base_asset`, each a comma-separated list. Send the `ETag` of an unfiltered\nresponse back in `If-None-Match` to get `304 Not Modified` while the list is\nunchanged.\n\nUnfiltered requests for every market draw on a per-client budget, except\nthose answered `304 Not Modified`, and so do filtered requests that list more\nthan 2,000 markets. Past it the API answers `429 Too Many Requests` with a\n`Retry-After` header, so filter the list down to the markets you use.\n",
+        "description": "Get markets static data component\n\nMarkets are listed by symbol. Filter the list with `asset_kind` and\n`base_asset`, each a comma-separated list. Send the `ETag` of an unfiltered\nresponse back in `If-None-Match` to get `304 Not Modified` while the list is\nunchanged.\n\nUnfiltered requests for every market draw on a per-client budget, except\nthose answered `304 Not Modified`, and so do filtered requests that list more\nthan 2,000 markets. Past it the API answers `429 Too Many Requests` with a\n`Retry-After` header, so filter the list down to the markets you use.\n\nSend `Accept-Encoding: gzip`: it makes the list of every market about 80 times\nsmaller. Without it, an unauthenticated request that draws on that budget can\nbe refused with `406 Not Acceptable` and the error `GZIP_REQUIRED`.\n",
         "tags": [
           "Markets"
         ],
@@ -4405,6 +4405,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "GZIP_REQUIRED: unauthenticated requests for every market can be refused when Accept-Encoding does not accept gzip",
             "content": {
               "application/json": {
                 "schema": {
@@ -4592,7 +4602,7 @@
     },
     "/markets/summary": {
       "get": {
-        "description": "Get markets dynamic data component\n\nWith `market=ALL`, filter the list with `asset_kind` and `base_asset`, each a\ncomma-separated list.\n\nWith one market, `start` and `end` together return its past summaries, one\nevery 5 seconds, both bounds included. `end` can be at most 1 day (86400000 ms)\nafter `start`: past that the API answers `400 Bad Request` and the message\nsays so. Read a longer period as several requests of 1 day or less.\n\nUnfiltered requests for every market's summary draw on a per-client budget,\nand so do filtered ones that list more than 2,000 markets. Past it the API\nanswers `429 Too Many Requests` with a `Retry-After` header, so filter the\nlist down to the markets you use.\n",
+        "description": "Get markets dynamic data component\n\nWith `market=ALL`, filter the list with `asset_kind` and `base_asset`, each a\ncomma-separated list.\n\nWith one market, `start` and `end` together return its past summaries, one\nevery 5 seconds, both bounds included. `end` can be at most 1 day (86400000 ms)\nafter `start`: past that the API answers `400 Bad Request` and the message\nsays so. Read a longer period as several requests of 1 day or less.\n\nUnfiltered requests for every market's summary draw on a per-client budget,\nand so do filtered ones that list more than 2,000 markets. Past it the API\nanswers `429 Too Many Requests` with a `Retry-After` header, so filter the\nlist down to the markets you use.\n\nSend `Accept-Encoding: gzip`: it makes the list of every market about 10 times\nsmaller. Without it, an unauthenticated request that draws on that budget can\nbe refused with `406 Not Acceptable` and the error `GZIP_REQUIRED`.\n",
         "tags": [
           "Markets"
         ],
@@ -4672,6 +4682,16 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/responses.ApiError"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "GZIP_REQUIRED: unauthenticated requests for every market can be refused when Accept-Encoding does not accept gzip",
             "content": {
               "application/json": {
                 "schema": {

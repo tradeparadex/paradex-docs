@@ -621,6 +621,9 @@ navigation:
             - page: DRAM Options
               slug: dram-options
               path: ./pages/instruments-guide/dated-options/dram-usd.mdx
+            - page: INTC Options
+              slug: intc-options
+              path: ./pages/instruments-guide/dated-options/intc-usd.mdx
             - page: US500 Options
               slug: us500-options
               path: ./pages/instruments-guide/dated-options/us500-usd.mdx
